@@ -1,6 +1,6 @@
 project:
   title: "FinalProject"
-  type: manuscript
+  type: default
   output-dir: docs
 
 
