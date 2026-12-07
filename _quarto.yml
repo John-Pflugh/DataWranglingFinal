@@ -1,5 +1,6 @@
 project:
   title: "FinalProject"
+  output-dir: docs
 
 
 
