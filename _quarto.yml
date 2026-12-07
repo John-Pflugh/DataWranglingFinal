@@ -1,6 +1,6 @@
 project:
   title: "FinalProject"
-  type: default
+  type: website
   output-dir: docs
 
 
