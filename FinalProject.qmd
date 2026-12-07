@@ -1,0 +1,631 @@
+---
+title: "Final Project"
+subtitle: "John Pflugh | MATH 3376 Data Wrangling & Visualization"
+---
+
+# Introduction
+
+Food deserts and food access are a critical issue in modern U.S. cities. We have an existing model, based off an urban planning measure for equitable walkability called the Kolm-Pollak metric, that can obtain an optimal placement of grocery stores in an urban area so that all residents are within a certain distance (specified by the Kolm-Pollak metric) of a grocery store, but this model is difficult to implement in practice, since it place entirely different sets of stores at different Kolm-Pollak thresholds (the distance we require walkability to be less than). We call this model the "standard method".
+
+We also implement a methodology that iteratively applies the standard method to successive Kolm-Pollak thresholds. We begin by solving the standard method for the next Kolm-Pollak threshold (from 1600, 1200, 800, or 400) that a city has not yet achieved. Then, we fix the stores from that solution, and apply the standard method again (for the next unattainable Kolm-Pollak threshold), requiring these fixed stores to be present in the standard method solution, and then fix the solution we get. We continue this until we are no longer able to improve the Kolm-Pollak threshold, either because our city now has a walkability less than 400, or because with the allowed possible store locations in our model we are not able to place any additional stores.
+
+The sequential method would be preferable for practical purposes because planners can optimize for intermediate walkability targets that immediately provide value for residents.
+
+We also perform the standard method for all the Kolm-Pollak thresholds we found a solution for with the sequential method in each city. Because the standard method has much more flexibility in where stores can be placed at any given threshold beyond the first, the standard method will always produce a solution at least as good as the sequential method for a threshold level in terms of the number of grocery stores placed (the size of the solution set). Note that for the first available Kolm-Pollak threshold for any city, the standard and sequential methods will be exactly equivalent.
+
+For both of these methods, we compute possible solutions across 498 of the largest U.S. cities for both the case where we consider the city's pre-existing grocery stores in every solution (fixed-store data) and the case where we entirely ignore pre-existing grocery stores (empty-store data).
+
+We want to assess how good of an approximation to the standard method the sequential method provides, and thus help ascertain when the sequential method is good enough to use instead of the standard method so that we can take advantage of the practicality of the sequential methods. This would allow planners to implement this particular model for equitable food access much more easily, and thus benefit cities like those in our data set.
+
+We plan to analyze, for the standard and sequential solutions at a given Kolm-Pollak threshold in a specific fixed-store or empty-store city, the absolute difference between the solutions, and that difference relative to the number of new stores built by the standard method.
+
+We will do this by separating the data into fixed-store and empty-store data, analyzing each of these data sets for the desired variables with statistics and visuals, further grouping the data by Kolm-Pollak threshold or specific characteristics of the solutions of the city, performing further analysis through visualizations and statistics, and then comparing the fixed-store and empty-store data across these different analyses. We will also further investigate any specific solutions we observe to have extreme or abnormal properties to see if this reveal anything about our comparison of the two methods.
+
+# Packages Required
+
+```{r}
+#| output: false
+library(tidyverse)
+library(ggpmisc)
+library(sf)
+library(psych)
+```
+
+The `tidyverse` package is used for data processing and analysis, and especially for plotting through the included `ggplot2` package.
+
+The `ggpmisc` package is used for labeling certain features of `ggplot2` graphics, including regression equations. Here, we use it to add tables to some of our plots.
+
+The `sf` package is necessary for importing the shapefile file format and representing shapefiles as geographic maps. 
+
+The `psych` package provides the `descibe` function to produce nice table summarys of data frames.
+
+# Data Preparation
+
+First, we define filepaths and directories that will be used in the rest of the project. See the `data` folder of this RStudio project to access the data being used here.
+
+```{r}
+filepath = "data/objective_data.csv"
+prefixfilepath = "data/fixed_stores.csv"
+sf_dir = "data/city-zip/"
+ex_dir = "data/temp/blocks_sf/"
+```
+
+Please note that the `objective_data.csv` and `fixed_stores.csv` data is mine, obtained from computational experiments run on data from (Logan et al., 2025) and stored locally in the HDF5 file format. We performed a pre-processing in Julia to extract the data from each city from the HDF5 format into a CSV format, but no other manipulation has been done to the experimental results.
+
+Our initial data cleaning is relatively simple. We read the objective data into `raw_df` and the preexisting store data into `prefix_df`, only specifying data types and which columns to select. More sophisticated data manipulation occurs at the fixed-store and empty-store levels of the analysis. Explicitly listing the data type, though, is essential here, especially for the `city_id` and `solution_id` entries because they have leading zeros and would otherwise be read as integers (dropping those leading zeros).
+
+```{r}
+raw_df <- read_csv(
+    filepath,
+    col_type = cols_only(
+        solution_id = "c",
+        city_id = "c",
+        config_rhs = "i",
+        secondary_objective_value = "i"
+    ),
+    col_select = list(
+        solution_id = solution_id,
+        city_id = city_id,
+        kp_bound = config_rhs,
+        k = secondary_objective_value
+    )
+)
+
+prefix_df <- read_csv(
+    prefixfilepath,
+    col_type = cols_only(
+      city_id = "c",
+      pre_fixed_stores = "i"
+    )
+)
+```
+
+Our `raw_df` data frame is in a tidy format, and contains columns listing the `solution_id` (from 0 to 3, where 0 is fixed-store standard solutions, 1 is empty-store standard solutions, 2 is fixed-store sequential solutions, and 3 is empty-store sequential solutions), the `city_id` (a number from 0 to 499 corresponding to one of the cities in our sample), the `kp_bound` (the Kolm-Pollak threshold this solution was calculated for), and `k` (the number of stores placed in the solution, including preexisting grocery stores in the city for 0 and 2 solution_id-solutions).
+
+`prefix_df` contains one row for each city from 0 to 499, with column `city_id` as described above, and column `pre_fixed_stores` denoting the number of preexisting grocery stores in the city.
+
+Specific summaries of these data frames are less important than the `fixed_df` and `empty_df` we will create from them.
+
+# Exploratory Data Analysis
+
+We want to examine two data sets: the objective data we computed when allowing the pre-existing stores in cities to be used (solution ids `00` and `02`, for standard and sequential data respectively) and the objective data we computed while requiring solutions to start from scratch (solution ids `01` and `03`, for standard and sequential data respectively). We call this first subset of the objective data the "fixed-store" data, and the second subset the "empty-store" data.
+
+## Fixed-Store Objective Data
+
+To retrieve the fixed-store data from the data as a whole, we must extract all solutions with solution ids `00` and `02`. Since we especially want to compare standard and sequential solutions, we do this using an `inner_join()` procedure so that the each row of the resulting data frame includes the standard and sequential solution data for a single city at a single Kolm-Pollak threshold.
+
+Also, because in the fixed-store data any solution begins with certain preexisting stores, we join the dataframe containing information about the number of preexisting stores in each city onto our fixed-store data frame. We modify the objective data so that it, by default, does **not** include these preexisting stores.
+
+Finally, we create variables that can be used to investigate the difference between standard and sequential solutions in each city at a given Kolm-Pollak threshold: `abs_diff` and `rel_diff`, which, respectively, tell us the total difference in the number of stores placed between the sequential and standard solution (the sequential solution will always place at least as many) and the proportion of this difference compared to the total number of stores placed in the standard solution.
+
+```{r}
+fixed_df <- inner_join(
+    select(filter(raw_df, solution_id == "00"), !solution_id),
+    select(filter(raw_df, solution_id == "02"), !solution_id),
+    by = c("city_id", "kp_bound"),
+    suffix = c("_base", "_seq")
+) |>
+  left_join(prefix_df, by = "city_id") |>
+  mutate(
+      k_base = k_base - pre_fixed_stores,
+      k_seq = k_seq - pre_fixed_stores,
+      abs_diff = k_seq - k_base,
+      rel_diff = abs_diff/k_base
+  )
+```
+
+Note that because there are no sequential solutions for any city at a Kolm-Pollak threshold of 1600, when we perform the `inner_join()` we implicitly restrict the data to the 400-, 800-, and 1200-meter Kolm-Pollak thresholds. This is ok in our analysis because we are chiefly concerned with the difference between sequential and standard solutions for the same city at the same Kolm-Pollak thresholds, and the sequential solutions at the 1600-meter level are, for the cities in our data set, always exactly identical to the standard solution, if either solution even exists.
+
+It is appropriate to summarize the data contained in the `fixed_df` data frame before proceeding to more sophisticated methods analysis. We want to know how many observations are contained in the data (keep in mind that we begin with solutions for 498 cities across three possible Kolm-Pollak thresholds), as this will help us understand how representative our findings our for the data set as a whole. Note that due to the data-processing and joining we have done to obtain `fixed_df`, there should be no `NA` values, which we will check.
+
+```{r}
+#| results: hold
+print(paste("Number of observations in DataFrame:", nrow(fixed_df)))
+paste("Any NA values in DataFrame?", nrow(fixed_df) != nrow(drop_na(fixed_df)))
+```
+So, there are 701 total observations in our data set (this makes sense, because not all cities have solutions for all Kolm-Pollak thresholds), and none of these observations include any `NA` values.
+
+We also would like to have summary statistics of the objective data and newly created variables, as this will be important in determining how to investigate these variables later.
+
+```{r}
+fixed_df |>
+  select(k_base, k_seq, abs_diff, rel_diff) |>
+  rename(
+    "Standard Stores Placed"=k_base,
+    "Sequential Stores Placed"=k_seq,
+    "Absolute Difference"=abs_diff,
+    "Relative Difference"=rel_diff
+  ) |>
+  describe(skew=FALSE, fast=TRUE, quant=c(0.25,0.75)) |>
+  select(min, Q0.25, median, Q0.75, max, mean, sd) |>
+  rename("lower"="Q0.25", "upper"="Q0.75") |>
+  knitr::kable(caption="Summary of Fixed-Store Results", digits=3,)
+```
+
+We see that, overall, the distributions of the numbers of stores placed by each of the standard and sequential solutions seem to have very similar summary statistics, with only slightly higher values for the sequential solutions for some of the statistics. The summary statistics for the new difference variables, meanwhile, clearly show that many of the differences between matched sequential and standard solutions are zero, indicating that possibly the closeness of the sequential and standard distributions is due to many cities having identical solutions (up to the number of stores placed) at many Kolm-Pollak thresholds. However, the difference statistics do show that this is not uniformly true for all thresholds across all cities: there are certainly a non-negligible number of absolute differences greater than zero, for instance, since the upper quartile of that distribution is one. 
+
+
+Based off this, a reasonable step is to look into the `abs_diff` variable representing the total difference between the sequential and standard solution for each city, at each available Kolm-Pollak threshold. The following plot does just this:
+
+```{r}
+abstable <- fixed_df |>
+  count(abs_diff) |>
+  rename(Difference = abs_diff, Count = n)
+
+fixed_df |>
+  ggplot(aes(x = abs_diff, fill = factor(abs_diff))) +
+  geom_bar(show.legend = FALSE) +
+  labs(
+      title = "Difference Between Sequential and Standard Solutions",
+      x = "Difference (# of stores)",
+      y = "Count"
+  ) +
+  annotate(geom = "table", x = 3.4, y = 500, label = list(abstable))
+```
+This bar plot shows how many solutions fit into each category of differences from 0 to 3 (the minimum and maximum values of `abs_diff`); the table contained within the plot gives the exact value of each bar. Immediately obvious from this plot is that the number (and relative frequency) of solutions with no difference (479) is vastly greater than any of the other difference categories, and even greater than all of the other difference categories combined (222).
+
+We must attempt to distinguish between these non-zero difference categories if we are to better understand the behavior of our sequential and standard methods in the fixed-store case. It certainly seems that the difference of 1 (though not as over-represented as differences of 0) contains many more solutions than difference of 2 or 3 (by at least an entire order of magnitude). All together, this suggests that, when there is a difference between the sequential and standard solution (and there is most often not), it is not a large difference -- though a difference of 1 store certainly still matters in an urban-planning context, especially for smaller cities that need fewer grocery stores overall.
+
+How can we more precisely discuss the importance of the difference in stores between the sequential and standard solution in the context of each city? We have actually already created a variable that addresses just this: the `rel_diff` variable, which tells us not just if there is a difference between the sequential and standard solutions, but how extreme that difference is compared to the number of stores required by the standard solution, which we can think of as the "true optimum" number of stores required under the assumptions of our model. We display this variable, for all the solutions in the fixed-store data frame with a nonzero absolute difference, in the density plot below.
+
+```{r}
+reltable <- fixed_df |>
+  summarise(
+    "Mean (all data)" = format(
+        mean(rel_diff), scientific = TRUE, digits = 3
+    ),
+    "Median (all data)" = median(rel_diff)
+  )
+
+fixed_df |>
+  filter(rel_diff != 1 & rel_diff != 0) |>
+  ggplot(aes(x = rel_diff)) +
+    geom_density() +
+    labs(
+        title = paste("Nonzero Relative Difference Between Sequential",
+                      "and Standard Solutions"),
+        subtitle = "For Clarity, Excluding Relative Differences of One",
+        x = paste("Relative Difference",
+                  "(% increase in number of stores from std. to seq.)"),
+        y = "Density"
+    ) +
+    annotate(geom = "table", x = 0.35, y = 13, label = list(reltable))
+```
+Why do we restrict the data in this plot to only nonzero (relative) differences between sequential and standard solutions? The preceding discussion illuminated how the large majority of solutions in our data set have an **absolute** difference of zero, which because of how the `rel_diff` variable is calculated, will automatically imply a relative difference of zero as well. Our interest here in the relative difference is not whether there are many zero differences (which we know there are), or even how many such differences are present in the solution (again, we know this from the absolute difference table). Instead, we want to determine, among those solutions where we do see a difference, how extreme is that difference compared to the total size of the problem. Also, as a practical matter, including relative differences of zero makes the "interesting" part of the plot very difficult to see well, since the density of exactly zero solutions is so much higher than any other solution (this is much more of an issue in this plot than that for absolute difference, because relative difference is a quantitative variable and the non-zero relative differences, even only for one absolute difference category, like difference 1, can have a very wide spread).
+
+We do, however, show a summary of the data including the relative difference in the inset table, which, as expected, shows a median of zero and a very low mean.
+
+Also, there are two cities in our data that have a relative difference of one for one Kolm-Pollak threshold. This is included in the inset table, but excluded from the density plot because the density of these high-relative-difference solutions are extremely low but obscure detail at the lower end of the plot. These solutions require a separate discussion (see the 'Anomalous Cities' section).
+
+Overall, the density plot shows us that, among observations where there is a nonzero difference, most such observations fall between a relative difference of 0 and 0.1, and the peak of this distribution is at about 0.03. In the context of our computational experiments, this means that the bulk of solutions where there is an increase in the number of stores from the standard to sequential solution see no more than a 10% increase in the number of stores, and most likely fall around about a 3% increase. We do, however, see some solutions with between a 10% to 20% increase in the number of stores placed, and ub to about a 35% increase (in addition to the very high relative-difference solutions mentioned earlier).
+
+### By Kolm-Pollak Threshold
+
+In our previous analysis, we have pooled together all of our solutions across all Kolm-Pollak thresholds. However, there is not necessarily reason to expect that the differences between solutions at a certain Kolm-Pollak threshold is independent from the value of that Kolm-Pollak threshold: for instance, we know that if we allow the standard and sequential methods to place arbitrarily many stores, the relative difference between them will always approach zero. While the Kolm-Pollak thresholds we use here do not allow arbitrary placement of stores, we should still analyze if there is a difference at different thresholds.
+
+First, we will find the same summary statistics as for the overall data, but for individual Kolm-Pollak thresholds.
+
+```{r}
+#| results: hold
+fixed_df |>
+  filter(kp_bound == "400") |>
+  select(abs_diff, rel_diff) |>
+  rename(
+    "Absolute Difference"=abs_diff,
+    "Relative Difference"=rel_diff
+  ) |>
+  describe(skew=FALSE, fast=TRUE, quant=c(0.25,0.75)) |>
+  select(n, min, Q0.25, median, Q0.75, max, mean, sd) |>
+  rename("lower"="Q0.25", "upper"="Q0.75") |>
+  knitr::kable(caption="Summary of Fixed-Store Results for Kolm-Pollak = 400", digits=3)
+
+fixed_df |>
+  filter(kp_bound == "800") |>
+  select(abs_diff, rel_diff) |>
+  rename(
+    "Absolute Difference"=abs_diff,
+    "Relative Difference"=rel_diff
+  ) |>
+  describe(skew=FALSE, fast=TRUE, quant=c(0.25,0.75)) |>
+  select(n, min, Q0.25, median, Q0.75, max, mean, sd) |>
+  rename("lower"="Q0.25", "upper"="Q0.75") |>
+  knitr::kable(caption="Summary of Fixed-Store Results for Kolm-Pollak = 800", digits=3)
+
+fixed_df |>
+  filter(kp_bound == "1200") |>
+  select(abs_diff, rel_diff) |>
+  rename(
+    "Absolute Difference"=abs_diff,
+    "Relative Difference"=rel_diff
+  ) |>
+  describe(skew=FALSE, fast=TRUE, quant=c(0.25,0.75)) |>
+  select(n, min, Q0.25, median, Q0.75, max, mean, sd) |>
+  rename("lower"="Q0.25", "upper"="Q0.75") |>
+  knitr::kable(caption="Summary of Fixed-Store Results for Kolm-Pollak = 1200", digits=3)
+```
+
+We see that the bulk of the observations have a Kolm-Pollak threshold of either 800 (308 observations) or 1200 (344 observations), while very few have a Kolm-Pollak threshold of 400 (49 observations). Since each of the three thresholds seem to exhibit similar behavior for the absolute and relative difference to the combined data, it makes sense to repeat some of our earlier analysis for each threshold.
+
+```{r}
+# NOTE REMOVING REL_DIFF = 1 OUTLIER FOR CLARITY
+fixed_df |>
+  ggplot(aes(x = factor(kp_bound), fill = factor(abs_diff, levels = c(3, 2, 1, 0)))) +
+    geom_bar(position = "fill") +
+    scale_fill_hue(direction = -1, h.start = 360) +
+    labs(
+        title = "Standard-Sequential Difference by Kolm-Pollak Threshold",
+        x = "Kolm-Pollak Threshold",
+        y = "Relative Frequency (by Kolm-Pollak threshold)",
+        fill = "Difference \n (# of stores)"
+    ) +
+    coord_flip()
+```
+Here, we see that the across all three thresholds, we see a very similar proportion of solution pairs with a difference of zero stores, ranging between about 0.65 and 0.70. This is very close to the overall proportion, which is `{r} round(479/701, 3)`. There is similarly broad agreement between the three thresholds on the proportion of difference 1 and difference 2 solution pairs. There is an obvious difference between the 1200 threshold and the other categories, though, in that only at the 1200 level do we see any difference 3 solution pairs (of course, there are just two 3 solution pairs in total). That aside, in terms of absolute difference, we don't see a huge difference between the three thresholds.
+
+Next we consider relative difference between solution pairs where there is a difference between the standard and sequential solutions.
+
+```{r}
+# Get Median and Mean of each bound
+reltablekp <- fixed_df |>
+  group_by(kp_bound) |>
+  summarise(
+    Count = n(),
+    "Median (all data)" = median(rel_diff),
+    mean = mean(rel_diff)
+  ) |>
+  arrange(desc(kp_bound)) |>
+  rename("Kolm-Pollak Threshold" = kp_bound)
+
+reltablekp$mean = format(reltablekp$mean, scientific = TRUE, digits = 3)
+
+reltablekp <- reltablekp |>
+  rename("Mean (all data)" = mean)
+
+fixed_df |>
+  filter(rel_diff != 1 & rel_diff != 0) |>
+  ggplot(aes(x = factor(kp_bound), y = rel_diff, fill = factor(kp_bound))) +
+    geom_boxplot(show.legend = FALSE) +
+    labs(
+        title = "Nonzero Relative Standard-Sequential Difference by Kolm-Pollak Threshold",
+        subtitle = "For Clarity, Excluding Relative Differences of One",
+        x = "Kolm-Pollak Threshold",
+        y = "Relative Difference (% increase in number of stores from std. to seq.)"
+    ) +
+    coord_flip() +
+    annotate(geom = "table", x = 0.6, y = 0.335, label = list(reltablekp))
+```
+
+As before, we exclude nonzero relative differences and relative differences of 1 (both of which are at the 1200-level, though entirely unrelated to the solutions with an absolute difference of 3). The statistics in the inset table confirm that zero-difference solutions dominate all thresholds, as expected from the previous plot.
+
+Unlike with absolute difference, we can immediately see clear disparities between the three thresholds in the distribution of relative differences in these box plots. A Kolm-Pollak threshold of 1200 meters sees the nonzero relative differences mainly between about 0.035 and 0.1, while for 800 meters most fall between about 0.02 and 0.045, and for 400 meters the same is from 0.005 to 0.04. The maxima and outliers are also much higher for 1200 meters than 800 meters (especially considering the relative differences of 1 that are not shown here), and the outliers for 800 meters are in turn much higher than 400 meters (the inset table does not obscure any outliers).
+
+In a large city, the difference between an increase in the 6% increase in the number of stores required in the sequential solution over the standard solution we might expect for a 1200-meter level is significantly worse than the 2% increase we might see at the 400-meter level. Of course, part of this is probably just that, to reach the 400-meter level, we have to build many more grocery stores than for an 800- or 1200-meter level, so the relative difference will of course be less if the absolute difference was similar among the different levels.
+
+In sum, when separating our data among the three Kolm-Pollak thresholds, we see essentially no difference in the distribution of absolute differences between sequential and standard solutions, while among those solutions where there is any difference, we see very distinct distributions of relative differences between the three levels. So, if we are studying where to build grocery stores in one of the cities in our data, we might expect that the sequential algorithm has a similar probability of performing as well as the standard algorithm at any threshold level, but a bad performance at a lower threshold will have relatively less of an impact than at a higher one.
+
+### By City Solution Range
+
+One more way we might want to break up the data is to group cities by the first Kolm-Pollak threshold with data for that city (i.e., the second Kolm-Pollak threshold that will yield improvement over the current city) and the last Kolm-Pollak threshold (in our methodology, the best improvement we are able to achieve for that city with the current granularity). The motivation for doing this is that one or both of our methods could behave very differently on a city with good walkability currently and only a few places to make improvements compared to a city with horrible walkability needing many stores, and possibly too widely dispersed to place as many stores as we need to; these two cities would be very-different looking urban areas even if they are both in our data.
+
+We do not have a simple variable that tells us which range of thresholds each city falls into, but we can create one (called `range_id`).
+
+```{r}
+range_df <- fixed_df |>
+  group_by(city_id) |>
+  mutate(
+      min_kp = min(kp_bound),
+      max_kp = max(kp_bound)
+  ) |> 
+  ungroup() |>
+  mutate(
+      range_id = paste(max_kp, " to ", min_kp, sep = "")
+  )
+```
+
+We would like to know how many cities fall into each of our new categories:
+
+```{r}
+stats_df <- range_df |>
+  group_by(range_id, kp_bound) |>
+  summarise(
+    Count = n(),
+    "Mean, Difference" = format(mean(abs_diff), scientific = TRUE, digits = 3),
+    "Mean, Relative Difference" = format(mean(rel_diff), scientific = TRUE, digits = 3),
+    "Median, Difference" = format(median(abs_diff), scientific = TRUE, digits = 3),
+    "Median, Relative Differenc" = format(median(rel_diff), scientific = TRUE, digits = 3),
+    .groups = "drop_last"
+  )
+
+stats_df |>
+  group_by(range_id) |>
+  summarise(
+    "Number of Cities" = max(Count)
+  ) |>
+  knitr::kable(caption="Threshold Range Counts")
+```
+It is useful to know that, while we will perform analysis on all cities, the bulk of cities by far fall into the 1200 to 800 range (233 observations) or the 1200 to 1200 range (104).
+
+We can replicate, somewhat, our earlier analysis on our new grouped data.
+
+```{r}
+# Need to plot number of observations in each range + summary statistics for range
+
+range_df |>
+  ggplot(aes(x = factor(kp_bound), fill = factor(abs_diff, levels = c(3, 2, 1, 0)))) +
+    geom_bar(position = "fill") +
+    scale_fill_hue(direction = -1, h.start = 360) +
+    facet_wrap(~factor(range_id)) +
+    labs(
+        title = "Standard-Sequential Difference \n by Kolm-Pollak Threshold, by Kolm-Pollak Range",
+        x = "Kolm-Pollak Threshold",
+        y = "Relative Frequency (by Kolm-Pollak threshold)",
+        fill = "Difference \n (# of stores)"
+    ) + 
+    coord_flip()
+```
+For our largest categories (1200 to 800, by far, and 1200 to 1200) we see similar distributions of absolute differences at each of the available thresholds as before (about 65-75% zeros, most of the rest ones, very few twos, and one three in each category). The 800 to 800 and 800 to 400 range categories behave similarly, but have no differences higher than one, and arguably in the 800 to 400 range the proportion of zeros is over-epresented relative to the larger categories.
+
+The 400 to 400 category, meanwhile, which contains only 22 cities, has any almost equal proportion of differences of one to differences of zero. The 1200 to 400 range, containing just 7 cities, shows complete agreement of solution pairs at the 400-meter level, an almost even split between zeros and ones at the 800-meter level, and almost twice as much ones (and half as many twos) and ones at the 1200-meter level. 
+
+Essentially, in the larger-count categories, we see broad agreement with the Kolm-Pollak threshold-divided proportions and the overall proportions we saw earlier, but in the smaller-count categories we see very disparate results when compared to the same. Further analysis of the smaller-count categories will be required to provide an explanation for the results we see here, but the analysis of the larger-count categories certainly supports what we have seen previously for fixed-stores cities.
+
+```{r}
+range_df |>
+  filter(rel_diff != 1 & rel_diff != 0) |>
+  ggplot(aes(x = factor(kp_bound), y = rel_diff, fill = factor(kp_bound))) +
+    geom_boxplot() +
+    facet_wrap(~factor(range_id)) +
+    labs(
+        title = "Nonzero Relative Standard-Sequential Difference \n by Kolm-Pollak Threshold, by Kolm-Pollak Range",
+        subtitle = "For Clarity, Excluding Relative Differences of One",
+        x = "Kolm-Pollak Threshold",
+        y = "Relative Difference (% increase in number of stores from std. to seq.)",
+        fill = "Kolm-Pollak \n Threshold"
+    ) +
+    coord_flip()
+```
+Despite the disparities in absolute difference, we see across all categories covering multiple Kolm-Pollak thresholds the same relationships between thresholds that we saw when breaking up the data only by threshold (1200 generally higher than 800, and 800 generally higher than 400). This supports, perhaps, the idea that increasing number of stores over the different categories is more important for the relationship between relative differences than the characteristics of any individual solution, but it is still interesting that we see this so uniformly and distinctly.
+
+Also curious is that, comparing the largest two groups (1200 to 800 and 1200 to 1200), the 1200 to 1200 distribution for the 1200 threshold has generally much lower differences than the same distribution for the 1200 to 800. We do not really seem a similar disparity when looking at the 800 to 800 and 800 to 400 ranges, and there is no clear explanation in how the data was computed for this phenomenon.
+
+The 1200 to 400 range relative differences are, typically, much higher than in any of the other ranges across all thresholds (and the relative differences of 1 are contained in this category).
+
+Overall, across the fixed-store objective data and the various subdivisions of the data we have analyzed, we see a couple of consistent patterns: most solution pairs have an absolute difference of 0, and among solution pairs with any difference, the relative difference is generally less than 10% and most likely about half of that. The relative differences between sequential and standard methods become less pronounced at lower Kolm-Pollak thresholds, while the proportion of absolute differences is more consistent between thresholds. All of this is mirrored by each of the range categories containing the vast majority of the cities.
+
+## Comparison to Empty-Store Objective Data
+
+We now turn to our data from computational experiments where pre-existing stores in cities were entirely disregarded, and the solutions were instead computed as if building the grocery store infrastructure from scratche in that city (with the rest of the city characteristics, like roads and population distribution, left unchanged). The standard solutions of this form give the ideal for how grocery stores would have been build according to our accessibility model (though of course, since we are not accounting for population changes over time, this is only the "perfect" plan for a snapshot in time).
+
+We obtain the data for empty-store solutions similarly to fixed-store solutions, except that we use `01` for our standard solutions and `03` for our sequential solutions, and since we do not have any preexisting stores in any city, we are not concerned with adjusting store counts or appending the number of fixed stores.
+
+```{r}
+empty_df <- inner_join(
+    select(filter(raw_df, solution_id == "01"), !solution_id),
+    select(filter(raw_df, solution_id == "03"), !solution_id),
+    by = c("city_id", "kp_bound"),
+    suffix = c("_base", "_seq")
+) |>
+  mutate(
+      abs_diff = k_seq - k_base,
+      rel_diff = abs_diff/k_base
+  )
+```
+
+For the same reasons as those elaborated on above in the fixed-store section, we can repeat the same analysis on empty-store solutions. We are primarily interested here in how the results for empty-store solutions compare to fixed-store results, so we will mostly compare these observations with the previous section.
+
+```{r}
+#| results: hold
+print(paste("Number of observations in DataFrame:", nrow(empty_df)))
+paste("Any NA values in DataFrame?", nrow(empty_df) != nrow(drop_na(empty_df)))
+```
+There are only 658 observations for empty-stores cities, instead of 701, but we still have no `NA` values, as anticipated.
+
+```{r}
+empty_df |>
+  select(k_base, k_seq, abs_diff, rel_diff) |>
+  rename(
+    "Standard Stores Placed"=k_base,
+    "Sequential Stores Placed"=k_seq,
+    "Absolute Difference"=abs_diff,
+    "Relative Difference"=rel_diff
+  ) |>
+  describe(skew=FALSE, fast=TRUE, quant=c(0.25,0.75)) |>
+  select(min, Q0.25, median, Q0.75, max, mean, sd) |>
+  rename("lower"="Q0.25", "upper"="Q0.75") |>
+  knitr::kable(caption="Summary of Empty-Store Results", digits=3,)
+```
+
+Because there are no preexisting stores, the number of stores placed in both the sequential and standard methods are, across all statistical categories, including the standard deviations, much higher than their counterparts in the fixed-stores analysis, though this is as expected.
+
+What is especially interesting about our preliminary data is that, unlike for fixed-stores data, we see a median absolute difference of 1 (not 0) and a median relative difference of 0.005 (not 0), and we see relatively high means for both categories compared to the fixed-stores data. 
+
+```{r}
+abstable <- empty_df |>
+  count(abs_diff) |>
+  rename(Difference = abs_diff, Count = n)
+
+empty_df |>
+  ggplot(aes(x = abs_diff, fill = factor(abs_diff))) +
+  geom_bar(show.legend = FALSE) +
+  labs(
+      title = "Difference Between Sequential and Standard Solutions",
+      x = "Difference (# of stores)",
+      y = "Count"
+  ) +
+  annotate(geom = "table", x = 9.4, y = 300, label = list(abstable))
+```
+We see that, while there are still more differences of zero than other value, the number of differences of one are almost as numerous, which is not what we saw for fixed-store data. While the rest of the types of differences are relatively infrequent, we do note that the possible differences go as high as 9 stores, whereas in the fixed-store data there was no difference higher than 3. 
+
+```{r}
+reltable <- empty_df |>
+  summarise(
+    "Mean (all data)" = format(
+        mean(rel_diff), scientific = TRUE, digits = 3
+    ),
+    "Median (all data)" = median(rel_diff)
+  )
+
+empty_df |>
+  filter(rel_diff != 1 & rel_diff != 0) |>
+  ggplot(aes(x = rel_diff)) +
+    geom_density() +
+    labs(
+        title = "Nonzero Relative Difference Between Sequential and Standard Solutions",
+        subtitle = "For Clarity, Excluding Relative Differences of One",
+        x = "Relative Difference (% increase in number of stores from std. to seq.)",
+        y = "Density"
+    ) +
+    annotate(geom = "table", x = 0.35, y = 27, label = list(reltable))
+```
+The density of relative differences (for nonzero absolute differences) has a roughly similar distribution to the fixed-store plot, but contains almost no solutions with a relative difference greater than 10%, whereas in the fixed-store data, we say some solutions in this category. This, however, is likely explainable by the fact that the empty-store solutions universally must place more stores than the fixed-store solutions to obtain the same Kolm-Pollak threshold.
+
+Note also that, due to the higher prevalence of nonzero differences, the median relative differenc across all the empty store data is not zero, unlike for fixed-store data.
+
+Most of the relationships we observed in the fixed-store data when breaking up the data into subdivisions are the same in the empty-store data, so have been omitted, but we will show the relative frequencies of each difference by Kolm-Pollak threshold.
+
+```{r}
+# NOTE REMOVING REL_DIFF = 1 OUTLIER FOR CLARITY
+empty_df |>
+  ggplot(aes(x = factor(kp_bound), fill = factor(abs_diff, levels = c(9, 6, 5,4, 3, 2, 1, 0)))) +
+    geom_bar(position = "fill") +
+    scale_fill_hue(direction = -1, h.start = 360) +
+    labs(
+        title = "Standard-Sequential Difference by Kolm-Pollak Threshold",
+        x = "Kolm-Pollak Threshold",
+        y = "Relative Frequency (by Kolm-Pollak threshold)",
+        fill = "Difference \n (# of stores)"
+    ) +
+    coord_flip()
+```
+
+Note that unlike in the fixed-store data, where the proportion of each difference was almost constant across each threshold level, for the empty-store data we see a non-negligible reduction in the proportion of zero-differences moving from the 1200 to 400 threshold, and we see a related increase in the number of one-differences. Also, instead of the most extreme differences being present at the 1200-meter level, here the 800-meter level contains the largest differences. The the 400-meter level has the total proportion of nonzero differences than the 800-meter level, even if those differences are, on balance, less extreme than those exhibited at the 800-meter level
+
+In general, the empty-store differences are much more variable than fixed-store differences, though the relative differences are actually less variable for empty-store solutions than fixed-store solutions. Both the empty-store and fixed-store relative difference density distributions for nonzero differences have similar characteristics, it is just that the empty-store distribution is more tightly constrained about the center of the distribution, which is roughly the same for both empty stores and fixed-stores. There are not only more possible absolute differences for the empty-store data, there is also a much higher proportion of nonzero differences, and at the threshold level, this proportion gets noticeably higher at lower thresholds, surpassing the proportion of zero differences.
+
+## Investigation of Anomalous City Solutions
+
+We know that the fixed-store cities with absolute differences of 3 are city 30 (Jacksonville, Florida) and city 190 (Indianapolis, Indiana), both at the 1200-meter level. We also know that the fixed-store cities with relative differences of 1 are city 81 (New Bedford, Massachussets) and city 399 (Compton, California), also at the 1200-meter level. We would like to plot the solutions leading to these values on the cities.
+
+The mapping process is very complicated (it involves multiple shapefiles that are zipped for compression purposes), so we begin by defining a function that we can call for all our cities to map them at the appropriate Kolm-Pollak Threshold.
+
+Note that the specific shapefiles used in our maps come frome (Logan et al., 2025), but the shapefile data is originally from the 2020 U.S. census.
+
+```{r}
+# std_only are the stores only in the standard solution
+# seq_only are the stores only in the sequential solution
+map.city <- function(id_city, kp, std_only, seq_only){
+  # This code finds where the city shapefile is stored
+  # It also finds the actual name of the city, instead of just the id.
+  city <- as.character(as.integer(id_city))
+  files <- list.files(sf_dir)
+  id_file <- grep(glue::glue("(\\s|^){city}_+."), files)
+  file <- files[id_file]
+  filepath <- paste0(sf_dir, file)
+  exfilepath <- paste0(ex_dir, file)
+  exfilepath <- substr(exfilepath, 1, nchar(exfilepath)-4)
+  cityname <- gsub("\\d+_([A-Za-z_]+)\\.zip", "\\1", c(file))
+  # This code extracts and reads the shapefiles needed to map the city
+  # from the zipped city file, then removes the unzipped file
+  unzip(filepath,
+        files=c(
+            "blocks.shx",
+            "blocks.cpg",
+            "blocks.shp",
+            "blocks.prj",
+            "blocks.dbf",
+            "destinations.cpg",
+            "destinations.dbf",
+            "destinations.prj",
+            "destinations.shp",
+            "destinations.shx"
+        ),
+        exdir=exfilepath)
+  blocks_sf <- st_read(paste0(exfilepath, "/blocks.shp"))
+  destinations_sf <- st_read(paste0(exfilepath, "/destinations.shp"))
+  unlink(exfilepath, recursive=TRUE)
+  # This code alters the stores shape file so that the appropriate stores are 
+  # identified as such and the rest are listed as neither and removed
+  map_dest_sf <- destinations_sf |>
+    mutate(placed = "Neither")
+  map_dest_sf[std_only, 5] <- "Standard Only"
+  map_dest_sf[seq_only, 5] <- "Sequential Only"
+  map_dest_sf <- map_dest_sf |>
+  filter(placed != "Neither")
+  # This code uses ggplot to plot the shapefile
+  map <- ggplot() +
+    geom_sf(data=blocks_sf, aes(fill=U7B001)) +
+    geom_sf(data=map_dest_sf, aes(color=placed)) +
+    scale_fill_viridis_c(option = "viridis") +
+    labs(
+        title = paste0("City ", city, ": ", cityname),
+        subtitle = paste0("Solutions for Kolm-Pollak Score = " , kp, " Meters"),
+        color = "Store Type",
+        fill = "Population",
+    )
+  return(map)
+}
+
+```
+
+Note that the vectors of stores have to be obtained from the HDF5 files with Julia as the objective data initially was, since it is very inefficient to store these lists (which are much longer than those shown here when they contain all the placed stores) in a CSV format. This step is not shown here.
+
+```{r}
+#| results: hold
+id_city <- "030"
+kp <- "1200"
+std_only <- c(3, 68, 100, 112, 115, 119, 125, 174, 243, 268, 271)
+seq_only <- c(70, 99, 105, 114, 116, 118, 176, 177, 241, 270, 286, 423, 494, 621)
+map.city(id_city, kp, std_only, seq_only)
+
+id_city <- "190"
+std_only <- c(163, 216, 262, 318, 358, 363, 387, 388, 414, 418, 457, 482, 492, 659, 663, 702, 729, 732, 826, 829, 836)
+seq_only<- c(160, 161, 171, 244, 271, 322, 361, 365, 383, 386, 415, 458, 485, 489, 653, 703, 722, 726, 727, 731, 828, 834, 835, 857)
+map.city(id_city, kp, std_only, seq_only)
+```
+Note that in both cities and both solutions, almost all "sequential-only" stores are situated very closely to a "standard-only" closely. This suggests that the sequential method, with the exception of the three excessive stores in each city (either located far away from any "standard-only" store, or close only to a "sequential-only"-"standard-only" pair of stores) provides not only a very close numerical approximation to the standard method, but also a close geographic approximation.
+
+Now, we consider two of the cities with very high relative difference solutions.
+
+```{r}
+#| results: hold
+id_city <- "081"
+kp <- "1200"
+std_only <- c()
+seq_only <- c(85)
+map.city(id_city, kp, std_only, seq_only)
+
+id_city <- "399"
+std_only <- c(269)
+seq_only <- c(255, 275)
+map.city(id_city, kp, std_only, seq_only)
+```
+See that in both cities, one of the sequential only stores is placed very "poorly" compared to the population difference. This helps us determine that the high relative difference is not necessarily a product of the characteristics of the city -- instead, we can say fairly confidently (though more verification is required) that what has happened is the first standard/sequential solution (which are necessarily identical, for a Kolm-Pollak threshold of 1600 meters) did not need to place a store very well (population distribution-wise) to meet the threshold, and in fact could have placed a store to reach the 1200-meter Kolm-Pollak threshold, but was not required to. So, when we solved the 1200-meter Kolm-Pollak threshold, the standard solution was able to improve without changing the number of placed stores, while the sequential solution was locked into placing one store that was not sufficient to reach a 1200-meter Kolm-Pollak threshold, and so had to place another store.
+
+So, the high relative differences are due to an "issue" with the sequential method, but it is a different kind of issue and should likely be discussed separately of the normal efficiency of the method compared to the standard method.
+
+
+# Summary
+
+We sought to investigate how well our sequential method for planning grocery store locations in large U.S. cities approximated our standard method that, under the Kolm-Pollak model, provides the 'true-optimal' grocery store placement on our data.
+
+We first found sequential and standard solutions on cities with pre-existing stores, as well as cities with their pre-existing stores removed (empty-store cities). We compared these solutions mainly through two mediums: the absolute difference between solution pairs (the sequential method being always at least as bad as standard method) and this same difference relative to the total number of stores that had to be placed in the standard method (not including pre-existing stores). We compared these values across the whole fixed-store data, by Kolm-Pollak threshold, and by more sophisticated groups reflecting what solutions existed for each city, and we also compared these results to the empty store data.
+
+For fixed-store cities in our sample, we know that, across all solutions, the proportion of absolute differences between the number of stores placed by sequential and standard methods that are zero is a little more than two-thirds of all differences, with differences of one occupying most of the remainder. For fixed-store cities, interestingly, these proportions remains fairly constant across all Kolm-Pollak thresholds (with some slight variation, naturally). These proportions are also true of the four largest threshold-ranges (by number of cities) across all possible thresholds for those groups, though for the two smallest threshold-ranges we observe significant deviance. However, it is difficult to make meaningful statistical conclusions about such groups.
+
+The most extreme absolute values in the fixed-store cities occur at two of our largest cities -- Jacksonville and Indianapolis -- and it seems likely that the size of the absolute difference for these solutions compared to other cities is just a consequence of how many stores are being placed in these solutions. Interestingly, however, maps of these solution show that though the sequential method does not place all stores in exactly the same place as the standard method, for all except the stores accounting for the absolute difference of 3, there is close geographic agreement between the sequential and standard method.
+
+The empty-store cities diverge greatly from the fixed-store cities in terms of absolute difference, with a much lower proportion of zero differences, which goes down by threshold (the lowest thresholds have the highest proportion of nonzero differences).
+
+The distributions of nonzero relative differences for fixed-store cities can be roughly ordered by Kolm-Pollak threshold, with the highest thresholds having, on average, the largest relative differences, but it is entirely possible that this is explained completely by the larger number of stores placed to reach lower thresholds. This relationship is mirrored in all the threshold-ranges that span multiple thresholds, regardless of the proportions of absolute differences. Overall, the nonzero relative differences of fixed-store solutions are centered around about 3%, with most by far less than 10%, and the empty-store cities have a similar distribution, but one that is even more strongly focused on the lower relative values.
+
+The highest relative differences we see "naturally" are about 35%, and while we do have two 100% relative difference solutions, we believe that this is due to a different sort of issue with the sequential methodology than purely efficiency. This does tell us that for all cities, the sequential method can provide a good solution relatively, but since the absolute differences for fixed stores are so restricted (between 0 and 3) and since building even one additional grocery store more than necessary would be a burden in so many cities in our data set, for practical applications the distribution of absolute differences is more interesting.
+
+One of the major limits of our current analysis of fixed stores is that we have to break up cities into threshold-ranges, which are not easy to work with, and that many of these ranges have so few cities and exhibit such distinct behavior from the data set overall and the ranges with more cities. It is difficult to know if this is a consequence of the actual ranges, or just statistical anomalies present because there are so few cities. Nor is the threshold-range system actually a requirement of any individual cities; it is a construction necessary because we only used so many possible store locations in the initial run of the problem to limit problem size. So, to improve the generality of our analysis, and simplify it significantly, we would like to rerun the problem with sufficiently many possible stores that the only threshold-ranges required are for the few cities that begin with better than 1600-meter walkability. Work on this is ongoing.
+
+Ultimately, our analysis supports the feasibility of using the sequential method in place of the standard method in situations where one, or maybe two additional grocery stores will not make much of a difference to the practicality of implementation. This could easily happen in particularly large cities (where the relative impact is lower because more stores in total have to be built), or when iteration of walkability targets will occur over a very long time, and it is more important to have a good solution immediately than the best possible solution in the very distant future. The standard method should still be preferenced especially in cities on the smaller end of our sample where even one store makes a large difference, especially because for many of these the standard method is very accessible computationally. In these cases, planners can evaluate what order to built the optimal stores to meet intermediate targets as fast as possible, and it is less likely that splitting up the optimal solution in this way will lead to it taking very long to meet these targets.
+
+### Credits
+
+Logan, Skipper, Speakman, and Horton (2025). *Data for "Hundreds of grocery outlets needed across the United States to achieve walkable cities"* (Version v2025) [Data set]. Zenodo. [https://zenodo.org/records/15261330](https://zenodo.org/records/15261330)
+
+This work used the computing resources at the Center for Computational Mathematics, University of Colorado Denver, including the Alderaan cluster, supported by the National Science Foundation award OAC-2019089.

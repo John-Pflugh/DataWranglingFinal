@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Final Project</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="FinalProject_files/libs/clipboard/clipboard.min.js"></script>
+<script src="FinalProject_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="FinalProject_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="FinalProject_files/libs/quarto-html/popper.min.js"></script>
+<script src="FinalProject_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="FinalProject_files/libs/quarto-html/anchor.min.js"></script>
+<link href="FinalProject_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="FinalProject_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="FinalProject_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="FinalProject_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="FinalProject_files/libs/bootstrap/bootstrap-917079515d91bccb85b543faf8aa8bb6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Final Project</h1>
+<p class="subtitle lead">John Pflugh | MATH 3376 Data Wrangling &amp; Visualization</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction" class="level1">
+<h1>Introduction</h1>
+<p>Food deserts and food access are a critical issue in modern U.S. cities. We have an existing model, based off an urban planning measure for equitable walkability called the Kolm-Pollak metric, that can obtain an optimal placement of grocery stores in an urban area so that all residents are within a certain distance (specified by the Kolm-Pollak metric) of a grocery store, but this model is difficult to implement in practice, since it place entirely different sets of stores at different Kolm-Pollak thresholds (the distance we require walkability to be less than). We call this model the “standard method”.</p>
+<p>We also implement a methodology that iteratively applies the standard method to successive Kolm-Pollak thresholds. We begin by solving the standard method for the next Kolm-Pollak threshold (from 1600, 1200, 800, or 400) that a city has not yet achieved. Then, we fix the stores from that solution, and apply the standard method again (for the next unattainable Kolm-Pollak threshold), requiring these fixed stores to be present in the standard method solution, and then fix the solution we get. We continue this until we are no longer able to improve the Kolm-Pollak threshold, either because our city now has a walkability less than 400, or because with the allowed possible store locations in our model we are not able to place any additional stores.</p>
+<p>The sequential method would be preferable for practical purposes because planners can optimize for intermediate walkability targets that immediately provide value for residents.</p>
+<p>We also perform the standard method for all the Kolm-Pollak thresholds we found a solution for with the sequential method in each city. Because the standard method has much more flexibility in where stores can be placed at any given threshold beyond the first, the standard method will always produce a solution at least as good as the sequential method for a threshold level in terms of the number of grocery stores placed (the size of the solution set). Note that for the first available Kolm-Pollak threshold for any city, the standard and sequential methods will be exactly equivalent.</p>
+<p>For both of these methods, we compute possible solutions across 498 of the largest U.S. cities for both the case where we consider the city’s pre-existing grocery stores in every solution (fixed-store data) and the case where we entirely ignore pre-existing grocery stores (empty-store data).</p>
+<p>We want to assess how good of an approximation to the standard method the sequential method provides, and thus help ascertain when the sequential method is good enough to use instead of the standard method so that we can take advantage of the practicality of the sequential methods. This would allow planners to implement this particular model for equitable food access much more easily, and thus benefit cities like those in our data set.</p>
+<p>We plan to analyze, for the standard and sequential solutions at a given Kolm-Pollak threshold in a specific fixed-store or empty-store city, the absolute difference between the solutions, and that difference relative to the number of new stores built by the standard method.</p>
+<p>We will do this by separating the data into fixed-store and empty-store data, analyzing each of these data sets for the desired variables with statistics and visuals, further grouping the data by Kolm-Pollak threshold or specific characteristics of the solutions of the city, performing further analysis through visualizations and statistics, and then comparing the fixed-store and empty-store data across these different analyses. We will also further investigate any specific solutions we observe to have extreme or abnormal properties to see if this reveal anything about our comparison of the two methods.</p>
+</section>
+<section id="packages-required" class="level1">
+<h1>Packages Required</h1>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggpmisc)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(psych)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The <code>tidyverse</code> package is used for data processing and analysis, and especially for plotting through the included <code>ggplot2</code> package.</p>
+<p>The <code>ggpmisc</code> package is used for labeling certain features of <code>ggplot2</code> graphics, including regression equations. Here, we use it to add tables to some of our plots.</p>
+<p>The <code>sf</code> package is necessary for importing the shapefile file format and representing shapefiles as geographic maps.</p>
+<p>The <code>psych</code> package provides the <code>descibe</code> function to produce nice table summarys of data frames.</p>
+</section>
+<section id="data-preparation" class="level1">
+<h1>Data Preparation</h1>
+<p>First, we define filepaths and directories that will be used in the rest of the project. See the <code>data</code> folder of this RStudio project to access the data being used here.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>filepath <span class="ot">=</span> <span class="st">"data/objective_data.csv"</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>prefixfilepath <span class="ot">=</span> <span class="st">"data/fixed_stores.csv"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>sf_dir <span class="ot">=</span> <span class="st">"data/city-zip/"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>ex_dir <span class="ot">=</span> <span class="st">"data/temp/blocks_sf/"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Please note that the <code>objective_data.csv</code> and <code>fixed_stores.csv</code> data is mine, obtained from computational experiments run on data from (Logan et al., 2025) and stored locally in the HDF5 file format. We performed a pre-processing in Julia to extract the data from each city from the HDF5 format into a CSV format, but no other manipulation has been done to the experimental results.</p>
+<p>Our initial data cleaning is relatively simple. We read the objective data into <code>raw_df</code> and the preexisting store data into <code>prefix_df</code>, only specifying data types and which columns to select. More sophisticated data manipulation occurs at the fixed-store and empty-store levels of the analysis. Explicitly listing the data type, though, is essential here, especially for the <code>city_id</code> and <code>solution_id</code> entries because they have leading zeros and would otherwise be read as integers (dropping those leading zeros).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>raw_df <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    filepath,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">col_type =</span> <span class="fu">cols_only</span>(</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        <span class="at">solution_id =</span> <span class="st">"c"</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">city_id =</span> <span class="st">"c"</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">config_rhs =</span> <span class="st">"i"</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">secondary_objective_value =</span> <span class="st">"i"</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">col_select =</span> <span class="fu">list</span>(</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">solution_id =</span> solution_id,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">city_id =</span> city_id,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">kp_bound =</span> config_rhs,</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">k =</span> secondary_objective_value</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>prefix_df <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    prefixfilepath,</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">col_type =</span> <span class="fu">cols_only</span>(</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>      <span class="at">city_id =</span> <span class="st">"c"</span>,</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>      <span class="at">pre_fixed_stores =</span> <span class="st">"i"</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Our <code>raw_df</code> data frame is in a tidy format, and contains columns listing the <code>solution_id</code> (from 0 to 3, where 0 is fixed-store standard solutions, 1 is empty-store standard solutions, 2 is fixed-store sequential solutions, and 3 is empty-store sequential solutions), the <code>city_id</code> (a number from 0 to 499 corresponding to one of the cities in our sample), the <code>kp_bound</code> (the Kolm-Pollak threshold this solution was calculated for), and <code>k</code> (the number of stores placed in the solution, including preexisting grocery stores in the city for 0 and 2 solution_id-solutions).</p>
+<p><code>prefix_df</code> contains one row for each city from 0 to 499, with column <code>city_id</code> as described above, and column <code>pre_fixed_stores</code> denoting the number of preexisting grocery stores in the city.</p>
+<p>Specific summaries of these data frames are less important than the <code>fixed_df</code> and <code>empty_df</code> we will create from them.</p>
+</section>
+<section id="exploratory-data-analysis" class="level1">
+<h1>Exploratory Data Analysis</h1>
+<p>We want to examine two data sets: the objective data we computed when allowing the pre-existing stores in cities to be used (solution ids <code>00</code> and <code>02</code>, for standard and sequential data respectively) and the objective data we computed while requiring solutions to start from scratch (solution ids <code>01</code> and <code>03</code>, for standard and sequential data respectively). We call this first subset of the objective data the “fixed-store” data, and the second subset the “empty-store” data.</p>
+<section id="fixed-store-objective-data" class="level2">
+<h2 class="anchored" data-anchor-id="fixed-store-objective-data">Fixed-Store Objective Data</h2>
+<p>To retrieve the fixed-store data from the data as a whole, we must extract all solutions with solution ids <code>00</code> and <code>02</code>. Since we especially want to compare standard and sequential solutions, we do this using an <code>inner_join()</code> procedure so that the each row of the resulting data frame includes the standard and sequential solution data for a single city at a single Kolm-Pollak threshold.</p>
+<p>Also, because in the fixed-store data any solution begins with certain preexisting stores, we join the dataframe containing information about the number of preexisting stores in each city onto our fixed-store data frame. We modify the objective data so that it, by default, does <strong>not</strong> include these preexisting stores.</p>
+<p>Finally, we create variables that can be used to investigate the difference between standard and sequential solutions in each city at a given Kolm-Pollak threshold: <code>abs_diff</code> and <code>rel_diff</code>, which, respectively, tell us the total difference in the number of stores placed between the sequential and standard solution (the sequential solution will always place at least as many) and the proportion of this difference compared to the total number of stores placed in the standard solution.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="ot">&lt;-</span> <span class="fu">inner_join</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(<span class="fu">filter</span>(raw_df, solution_id <span class="sc">==</span> <span class="st">"00"</span>), <span class="sc">!</span>solution_id),</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(<span class="fu">filter</span>(raw_df, solution_id <span class="sc">==</span> <span class="st">"02"</span>), <span class="sc">!</span>solution_id),</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"city_id"</span>, <span class="st">"kp_bound"</span>),</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">suffix =</span> <span class="fu">c</span>(<span class="st">"_base"</span>, <span class="st">"_seq"</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(prefix_df, <span class="at">by =</span> <span class="st">"city_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">k_base =</span> k_base <span class="sc">-</span> pre_fixed_stores,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">k_seq =</span> k_seq <span class="sc">-</span> pre_fixed_stores,</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>      <span class="at">abs_diff =</span> k_seq <span class="sc">-</span> k_base,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>      <span class="at">rel_diff =</span> abs_diff<span class="sc">/</span>k_base</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Note that because there are no sequential solutions for any city at a Kolm-Pollak threshold of 1600, when we perform the <code>inner_join()</code> we implicitly restrict the data to the 400-, 800-, and 1200-meter Kolm-Pollak thresholds. This is ok in our analysis because we are chiefly concerned with the difference between sequential and standard solutions for the same city at the same Kolm-Pollak thresholds, and the sequential solutions at the 1600-meter level are, for the cities in our data set, always exactly identical to the standard solution, if either solution even exists.</p>
+<p>It is appropriate to summarize the data contained in the <code>fixed_df</code> data frame before proceeding to more sophisticated methods analysis. We want to know how many observations are contained in the data (keep in mind that we begin with solutions for 498 cities across three possible Kolm-Pollak thresholds), as this will help us understand how representative our findings our for the data set as a whole. Note that due to the data-processing and joining we have done to obtain <code>fixed_df</code>, there should be no <code>NA</code> values, which we will check.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">"Number of observations in DataFrame:"</span>, <span class="fu">nrow</span>(fixed_df)))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">paste</span>(<span class="st">"Any NA values in DataFrame?"</span>, <span class="fu">nrow</span>(fixed_df) <span class="sc">!=</span> <span class="fu">nrow</span>(<span class="fu">drop_na</span>(fixed_df)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Number of observations in DataFrame: 701"
+[1] "Any NA values in DataFrame? FALSE"</code></pre>
+</div>
+</div>
+<p>So, there are 701 total observations in our data set (this makes sense, because not all cities have solutions for all Kolm-Pollak thresholds), and none of these observations include any <code>NA</code> values.</p>
+<p>We also would like to have summary statistics of the objective data and newly created variables, as this will be important in determining how to investigate these variables later.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(k_base, k_seq, abs_diff, rel_diff) <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Standard Stores Placed"</span><span class="ot">=</span>k_base,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Sequential Stores Placed"</span><span class="ot">=</span>k_seq,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Absolute Difference"</span><span class="ot">=</span>abs_diff,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Relative Difference"</span><span class="ot">=</span>rel_diff</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">describe</span>(<span class="at">skew=</span><span class="cn">FALSE</span>, <span class="at">fast=</span><span class="cn">TRUE</span>, <span class="at">quant=</span><span class="fu">c</span>(<span class="fl">0.25</span>,<span class="fl">0.75</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(min, Q0<span class="fl">.25</span>, median, Q0<span class="fl">.75</span>, max, mean, sd) <span class="sc">|&gt;</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"lower"</span><span class="ot">=</span><span class="st">"Q0.25"</span>, <span class="st">"upper"</span><span class="ot">=</span><span class="st">"Q0.75"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">caption=</span><span class="st">"Summary of Fixed-Store Results"</span>, <span class="at">digits=</span><span class="dv">3</span>,)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Summary of Fixed-Store Results</caption>
+<colgroup>
+<col style="width: 37%">
+<col style="width: 5%">
+<col style="width: 8%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 5%">
+<col style="width: 10%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">min</th>
+<th style="text-align: right;">lower</th>
+<th style="text-align: right;">median</th>
+<th style="text-align: right;">upper</th>
+<th style="text-align: right;">max</th>
+<th style="text-align: right;">mean</th>
+<th style="text-align: right;">sd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Standard Stores Placed</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">39.000</td>
+<td style="text-align: right;">649</td>
+<td style="text-align: right;">37.575</td>
+<td style="text-align: right;">57.992</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sequential Stores Placed</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">39.000</td>
+<td style="text-align: right;">649</td>
+<td style="text-align: right;">37.927</td>
+<td style="text-align: right;">58.103</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Absolute Difference</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0.352</td>
+<td style="text-align: right;">0.555</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Relative Difference</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.019</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.021</td>
+<td style="text-align: right;">0.066</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>We see that, overall, the distributions of the numbers of stores placed by each of the standard and sequential solutions seem to have very similar summary statistics, with only slightly higher values for the sequential solutions for some of the statistics. The summary statistics for the new difference variables, meanwhile, clearly show that many of the differences between matched sequential and standard solutions are zero, indicating that possibly the closeness of the sequential and standard distributions is due to many cities having identical solutions (up to the number of stores placed) at many Kolm-Pollak thresholds. However, the difference statistics do show that this is not uniformly true for all thresholds across all cities: there are certainly a non-negligible number of absolute differences greater than zero, for instance, since the upper quartile of that distribution is one.</p>
+<p>Based off this, a reasonable step is to look into the <code>abs_diff</code> variable representing the total difference between the sequential and standard solution for each city, at each available Kolm-Pollak threshold. The following plot does just this:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>abstable <span class="ot">&lt;-</span> fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(abs_diff) <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">Difference =</span> abs_diff, <span class="at">Count =</span> n)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> abs_diff, <span class="at">fill =</span> <span class="fu">factor</span>(abs_diff))) <span class="sc">+</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_bar</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">title =</span> <span class="st">"Difference Between Sequential and Standard Solutions"</span>,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">x =</span> <span class="st">"Difference (# of stores)"</span>,</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>      <span class="at">y =</span> <span class="st">"Count"</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="at">geom =</span> <span class="st">"table"</span>, <span class="at">x =</span> <span class="fl">3.4</span>, <span class="at">y =</span> <span class="dv">500</span>, <span class="at">label =</span> <span class="fu">list</span>(abstable))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>This bar plot shows how many solutions fit into each category of differences from 0 to 3 (the minimum and maximum values of <code>abs_diff</code>); the table contained within the plot gives the exact value of each bar. Immediately obvious from this plot is that the number (and relative frequency) of solutions with no difference (479) is vastly greater than any of the other difference categories, and even greater than all of the other difference categories combined (222).</p>
+<p>We must attempt to distinguish between these non-zero difference categories if we are to better understand the behavior of our sequential and standard methods in the fixed-store case. It certainly seems that the difference of 1 (though not as over-represented as differences of 0) contains many more solutions than difference of 2 or 3 (by at least an entire order of magnitude). All together, this suggests that, when there is a difference between the sequential and standard solution (and there is most often not), it is not a large difference – though a difference of 1 store certainly still matters in an urban-planning context, especially for smaller cities that need fewer grocery stores overall.</p>
+<p>How can we more precisely discuss the importance of the difference in stores between the sequential and standard solution in the context of each city? We have actually already created a variable that addresses just this: the <code>rel_diff</code> variable, which tells us not just if there is a difference between the sequential and standard solutions, but how extreme that difference is compared to the number of stores required by the standard solution, which we can think of as the “true optimum” number of stores required under the assumptions of our model. We display this variable, for all the solutions in the fixed-store data frame with a nonzero absolute difference, in the density plot below.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>reltable <span class="ot">&lt;-</span> fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Mean (all data)"</span> <span class="ot">=</span> <span class="fu">format</span>(</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        <span class="fu">mean</span>(rel_diff), <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">digits =</span> <span class="dv">3</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Median (all data)"</span> <span class="ot">=</span> <span class="fu">median</span>(rel_diff)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(rel_diff <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">&amp;</span> rel_diff <span class="sc">!=</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> rel_diff)) <span class="sc">+</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_density</span>() <span class="sc">+</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="fu">paste</span>(<span class="st">"Nonzero Relative Difference Between Sequential"</span>,</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"and Standard Solutions"</span>),</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">subtitle =</span> <span class="st">"For Clarity, Excluding Relative Differences of One"</span>,</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="fu">paste</span>(<span class="st">"Relative Difference"</span>,</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"(% increase in number of stores from std. to seq.)"</span>),</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Density"</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">annotate</span>(<span class="at">geom =</span> <span class="st">"table"</span>, <span class="at">x =</span> <span class="fl">0.35</span>, <span class="at">y =</span> <span class="dv">13</span>, <span class="at">label =</span> <span class="fu">list</span>(reltable))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-8-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Why do we restrict the data in this plot to only nonzero (relative) differences between sequential and standard solutions? The preceding discussion illuminated how the large majority of solutions in our data set have an <strong>absolute</strong> difference of zero, which because of how the <code>rel_diff</code> variable is calculated, will automatically imply a relative difference of zero as well. Our interest here in the relative difference is not whether there are many zero differences (which we know there are), or even how many such differences are present in the solution (again, we know this from the absolute difference table). Instead, we want to determine, among those solutions where we do see a difference, how extreme is that difference compared to the total size of the problem. Also, as a practical matter, including relative differences of zero makes the “interesting” part of the plot very difficult to see well, since the density of exactly zero solutions is so much higher than any other solution (this is much more of an issue in this plot than that for absolute difference, because relative difference is a quantitative variable and the non-zero relative differences, even only for one absolute difference category, like difference 1, can have a very wide spread).</p>
+<p>We do, however, show a summary of the data including the relative difference in the inset table, which, as expected, shows a median of zero and a very low mean.</p>
+<p>Also, there are two cities in our data that have a relative difference of one for one Kolm-Pollak threshold. This is included in the inset table, but excluded from the density plot because the density of these high-relative-difference solutions are extremely low but obscure detail at the lower end of the plot. These solutions require a separate discussion (see the ‘Anomalous Cities’ section).</p>
+<p>Overall, the density plot shows us that, among observations where there is a nonzero difference, most such observations fall between a relative difference of 0 and 0.1, and the peak of this distribution is at about 0.03. In the context of our computational experiments, this means that the bulk of solutions where there is an increase in the number of stores from the standard to sequential solution see no more than a 10% increase in the number of stores, and most likely fall around about a 3% increase. We do, however, see some solutions with between a 10% to 20% increase in the number of stores placed, and ub to about a 35% increase (in addition to the very high relative-difference solutions mentioned earlier).</p>
+<section id="by-kolm-pollak-threshold" class="level3">
+<h3 class="anchored" data-anchor-id="by-kolm-pollak-threshold">By Kolm-Pollak Threshold</h3>
+<p>In our previous analysis, we have pooled together all of our solutions across all Kolm-Pollak thresholds. However, there is not necessarily reason to expect that the differences between solutions at a certain Kolm-Pollak threshold is independent from the value of that Kolm-Pollak threshold: for instance, we know that if we allow the standard and sequential methods to place arbitrarily many stores, the relative difference between them will always approach zero. While the Kolm-Pollak thresholds we use here do not allow arbitrary placement of stores, we should still analyze if there is a difference at different thresholds.</p>
+<p>First, we will find the same summary statistics as for the overall data, but for individual Kolm-Pollak thresholds.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(kp_bound <span class="sc">==</span> <span class="st">"400"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(abs_diff, rel_diff) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Absolute Difference"</span><span class="ot">=</span>abs_diff,</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Relative Difference"</span><span class="ot">=</span>rel_diff</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">describe</span>(<span class="at">skew=</span><span class="cn">FALSE</span>, <span class="at">fast=</span><span class="cn">TRUE</span>, <span class="at">quant=</span><span class="fu">c</span>(<span class="fl">0.25</span>,<span class="fl">0.75</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(n, min, Q0<span class="fl">.25</span>, median, Q0<span class="fl">.75</span>, max, mean, sd) <span class="sc">|&gt;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"lower"</span><span class="ot">=</span><span class="st">"Q0.25"</span>, <span class="st">"upper"</span><span class="ot">=</span><span class="st">"Q0.75"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">caption=</span><span class="st">"Summary of Fixed-Store Results for Kolm-Pollak = 400"</span>, <span class="at">digits=</span><span class="dv">3</span>)</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(kp_bound <span class="sc">==</span> <span class="st">"800"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(abs_diff, rel_diff) <span class="sc">|&gt;</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Absolute Difference"</span><span class="ot">=</span>abs_diff,</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Relative Difference"</span><span class="ot">=</span>rel_diff</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">describe</span>(<span class="at">skew=</span><span class="cn">FALSE</span>, <span class="at">fast=</span><span class="cn">TRUE</span>, <span class="at">quant=</span><span class="fu">c</span>(<span class="fl">0.25</span>,<span class="fl">0.75</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(n, min, Q0<span class="fl">.25</span>, median, Q0<span class="fl">.75</span>, max, mean, sd) <span class="sc">|&gt;</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"lower"</span><span class="ot">=</span><span class="st">"Q0.25"</span>, <span class="st">"upper"</span><span class="ot">=</span><span class="st">"Q0.75"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">caption=</span><span class="st">"Summary of Fixed-Store Results for Kolm-Pollak = 800"</span>, <span class="at">digits=</span><span class="dv">3</span>)</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(kp_bound <span class="sc">==</span> <span class="st">"1200"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(abs_diff, rel_diff) <span class="sc">|&gt;</span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Absolute Difference"</span><span class="ot">=</span>abs_diff,</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Relative Difference"</span><span class="ot">=</span>rel_diff</span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">describe</span>(<span class="at">skew=</span><span class="cn">FALSE</span>, <span class="at">fast=</span><span class="cn">TRUE</span>, <span class="at">quant=</span><span class="fu">c</span>(<span class="fl">0.25</span>,<span class="fl">0.75</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(n, min, Q0<span class="fl">.25</span>, median, Q0<span class="fl">.75</span>, max, mean, sd) <span class="sc">|&gt;</span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"lower"</span><span class="ot">=</span><span class="st">"Q0.25"</span>, <span class="st">"upper"</span><span class="ot">=</span><span class="st">"Q0.75"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">caption=</span><span class="st">"Summary of Fixed-Store Results for Kolm-Pollak = 1200"</span>, <span class="at">digits=</span><span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Summary of Fixed-Store Results for Kolm-Pollak = 400</caption>
+<colgroup>
+<col style="width: 31%">
+<col style="width: 4%">
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 10%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">min</th>
+<th style="text-align: right;">lower</th>
+<th style="text-align: right;">median</th>
+<th style="text-align: right;">upper</th>
+<th style="text-align: right;">max</th>
+<th style="text-align: right;">mean</th>
+<th style="text-align: right;">sd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Absolute Difference</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">2.000</td>
+<td style="text-align: right;">0.327</td>
+<td style="text-align: right;">0.516</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Relative Difference</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.006</td>
+<td style="text-align: right;">0.083</td>
+<td style="text-align: right;">0.008</td>
+<td style="text-align: right;">0.018</td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table table-sm table-striped small">
+<caption>Summary of Fixed-Store Results for Kolm-Pollak = 800</caption>
+<colgroup>
+<col style="width: 31%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 11%">
+<col style="width: 9%">
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">min</th>
+<th style="text-align: right;">lower</th>
+<th style="text-align: right;">median</th>
+<th style="text-align: right;">upper</th>
+<th style="text-align: right;">max</th>
+<th style="text-align: right;">mean</th>
+<th style="text-align: right;">sd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Absolute Difference</td>
+<td style="text-align: right;">308</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">2.0</td>
+<td style="text-align: right;">0.312</td>
+<td style="text-align: right;">0.523</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Relative Difference</td>
+<td style="text-align: right;">308</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.009</td>
+<td style="text-align: right;">0.2</td>
+<td style="text-align: right;">0.011</td>
+<td style="text-align: right;">0.027</td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table table-sm table-striped small">
+<caption>Summary of Fixed-Store Results for Kolm-Pollak = 1200</caption>
+<colgroup>
+<col style="width: 31%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 11%">
+<col style="width: 9%">
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">min</th>
+<th style="text-align: right;">lower</th>
+<th style="text-align: right;">median</th>
+<th style="text-align: right;">upper</th>
+<th style="text-align: right;">max</th>
+<th style="text-align: right;">mean</th>
+<th style="text-align: right;">sd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Absolute Difference</td>
+<td style="text-align: right;">344</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0.392</td>
+<td style="text-align: right;">0.587</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Relative Difference</td>
+<td style="text-align: right;">344</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.036</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.032</td>
+<td style="text-align: right;">0.089</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>We see that the bulk of the observations have a Kolm-Pollak threshold of either 800 (308 observations) or 1200 (344 observations), while very few have a Kolm-Pollak threshold of 400 (49 observations). Since each of the three thresholds seem to exhibit similar behavior for the absolute and relative difference to the combined data, it makes sense to repeat some of our earlier analysis for each threshold.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># </span><span class="al">NOTE</span><span class="co"> REMOVING REL_DIFF = 1 OUTLIER FOR CLARITY</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(kp_bound), <span class="at">fill =</span> <span class="fu">factor</span>(abs_diff, <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">0</span>)))) <span class="sc">+</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"fill"</span>) <span class="sc">+</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_fill_hue</span>(<span class="at">direction =</span> <span class="sc">-</span><span class="dv">1</span>, <span class="at">h.start =</span> <span class="dv">360</span>) <span class="sc">+</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Standard-Sequential Difference by Kolm-Pollak Threshold"</span>,</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Kolm-Pollak Threshold"</span>,</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Relative Frequency (by Kolm-Pollak threshold)"</span>,</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">fill =</span> <span class="st">"Difference </span><span class="sc">\n</span><span class="st"> (# of stores)"</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">coord_flip</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Here, we see that the across all three thresholds, we see a very similar proportion of solution pairs with a difference of zero stores, ranging between about 0.65 and 0.70. This is very close to the overall proportion, which is 0.683. There is similarly broad agreement between the three thresholds on the proportion of difference 1 and difference 2 solution pairs. There is an obvious difference between the 1200 threshold and the other categories, though, in that only at the 1200 level do we see any difference 3 solution pairs (of course, there are just two 3 solution pairs in total). That aside, in terms of absolute difference, we don’t see a huge difference between the three thresholds.</p>
+<p>Next we consider relative difference between solution pairs where there is a difference between the standard and sequential solutions.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Get Median and Mean of each bound</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>reltablekp <span class="ot">&lt;-</span> fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(kp_bound) <span class="sc">|&gt;</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">Count =</span> <span class="fu">n</span>(),</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Median (all data)"</span> <span class="ot">=</span> <span class="fu">median</span>(rel_diff),</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean =</span> <span class="fu">mean</span>(rel_diff)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(kp_bound)) <span class="sc">|&gt;</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"Kolm-Pollak Threshold"</span> <span class="ot">=</span> kp_bound)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>reltablekp<span class="sc">$</span>mean <span class="ot">=</span> <span class="fu">format</span>(reltablekp<span class="sc">$</span>mean, <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">digits =</span> <span class="dv">3</span>)</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>reltablekp <span class="ot">&lt;-</span> reltablekp <span class="sc">|&gt;</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"Mean (all data)"</span> <span class="ot">=</span> mean)</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(rel_diff <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">&amp;</span> rel_diff <span class="sc">!=</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(kp_bound), <span class="at">y =</span> rel_diff, <span class="at">fill =</span> <span class="fu">factor</span>(kp_bound))) <span class="sc">+</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_boxplot</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Nonzero Relative Standard-Sequential Difference by Kolm-Pollak Threshold"</span>,</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>        <span class="at">subtitle =</span> <span class="st">"For Clarity, Excluding Relative Differences of One"</span>,</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Kolm-Pollak Threshold"</span>,</span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Relative Difference (% increase in number of stores from std. to seq.)"</span></span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>    <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">annotate</span>(<span class="at">geom =</span> <span class="st">"table"</span>, <span class="at">x =</span> <span class="fl">0.6</span>, <span class="at">y =</span> <span class="fl">0.335</span>, <span class="at">label =</span> <span class="fu">list</span>(reltablekp))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>As before, we exclude nonzero relative differences and relative differences of 1 (both of which are at the 1200-level, though entirely unrelated to the solutions with an absolute difference of 3). The statistics in the inset table confirm that zero-difference solutions dominate all thresholds, as expected from the previous plot.</p>
+<p>Unlike with absolute difference, we can immediately see clear disparities between the three thresholds in the distribution of relative differences in these box plots. A Kolm-Pollak threshold of 1200 meters sees the nonzero relative differences mainly between about 0.035 and 0.1, while for 800 meters most fall between about 0.02 and 0.045, and for 400 meters the same is from 0.005 to 0.04. The maxima and outliers are also much higher for 1200 meters than 800 meters (especially considering the relative differences of 1 that are not shown here), and the outliers for 800 meters are in turn much higher than 400 meters (the inset table does not obscure any outliers).</p>
+<p>In a large city, the difference between an increase in the 6% increase in the number of stores required in the sequential solution over the standard solution we might expect for a 1200-meter level is significantly worse than the 2% increase we might see at the 400-meter level. Of course, part of this is probably just that, to reach the 400-meter level, we have to build many more grocery stores than for an 800- or 1200-meter level, so the relative difference will of course be less if the absolute difference was similar among the different levels.</p>
+<p>In sum, when separating our data among the three Kolm-Pollak thresholds, we see essentially no difference in the distribution of absolute differences between sequential and standard solutions, while among those solutions where there is any difference, we see very distinct distributions of relative differences between the three levels. So, if we are studying where to build grocery stores in one of the cities in our data, we might expect that the sequential algorithm has a similar probability of performing as well as the standard algorithm at any threshold level, but a bad performance at a lower threshold will have relatively less of an impact than at a higher one.</p>
+</section>
+<section id="by-city-solution-range" class="level3">
+<h3 class="anchored" data-anchor-id="by-city-solution-range">By City Solution Range</h3>
+<p>One more way we might want to break up the data is to group cities by the first Kolm-Pollak threshold with data for that city (i.e., the second Kolm-Pollak threshold that will yield improvement over the current city) and the last Kolm-Pollak threshold (in our methodology, the best improvement we are able to achieve for that city with the current granularity). The motivation for doing this is that one or both of our methods could behave very differently on a city with good walkability currently and only a few places to make improvements compared to a city with horrible walkability needing many stores, and possibly too widely dispersed to place as many stores as we need to; these two cities would be very-different looking urban areas even if they are both in our data.</p>
+<p>We do not have a simple variable that tells us which range of thresholds each city falls into, but we can create one (called <code>range_id</code>).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>range_df <span class="ot">&lt;-</span> fixed_df <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(city_id) <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">min_kp =</span> <span class="fu">min</span>(kp_bound),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">max_kp =</span> <span class="fu">max</span>(kp_bound)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span> </span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">range_id =</span> <span class="fu">paste</span>(max_kp, <span class="st">" to "</span>, min_kp, <span class="at">sep =</span> <span class="st">""</span>)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>We would like to know how many cities fall into each of our new categories:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>stats_df <span class="ot">&lt;-</span> range_df <span class="sc">|&gt;</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(range_id, kp_bound) <span class="sc">|&gt;</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Count =</span> <span class="fu">n</span>(),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Mean, Difference"</span> <span class="ot">=</span> <span class="fu">format</span>(<span class="fu">mean</span>(abs_diff), <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">digits =</span> <span class="dv">3</span>),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Mean, Relative Difference"</span> <span class="ot">=</span> <span class="fu">format</span>(<span class="fu">mean</span>(rel_diff), <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">digits =</span> <span class="dv">3</span>),</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Median, Difference"</span> <span class="ot">=</span> <span class="fu">format</span>(<span class="fu">median</span>(abs_diff), <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">digits =</span> <span class="dv">3</span>),</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Median, Relative Differenc"</span> <span class="ot">=</span> <span class="fu">format</span>(<span class="fu">median</span>(rel_diff), <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">digits =</span> <span class="dv">3</span>),</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop_last"</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>stats_df <span class="sc">|&gt;</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(range_id) <span class="sc">|&gt;</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Number of Cities"</span> <span class="ot">=</span> <span class="fu">max</span>(Count)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">caption=</span><span class="st">"Threshold Range Counts"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Threshold Range Counts</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">range_id</th>
+<th style="text-align: right;">Number of Cities</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1200 to 1200</td>
+<td style="text-align: right;">104</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">1200 to 400</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1200 to 800</td>
+<td style="text-align: right;">233</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">400 to 400</td>
+<td style="text-align: right;">22</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">800 to 400</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">800 to 800</td>
+<td style="text-align: right;">48</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>It is useful to know that, while we will perform analysis on all cities, the bulk of cities by far fall into the 1200 to 800 range (233 observations) or the 1200 to 1200 range (104).</p>
+<p>We can replicate, somewhat, our earlier analysis on our new grouped data.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Need to plot number of observations in each range + summary statistics for range</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>range_df <span class="sc">|&gt;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(kp_bound), <span class="at">fill =</span> <span class="fu">factor</span>(abs_diff, <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">0</span>)))) <span class="sc">+</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"fill"</span>) <span class="sc">+</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_fill_hue</span>(<span class="at">direction =</span> <span class="sc">-</span><span class="dv">1</span>, <span class="at">h.start =</span> <span class="dv">360</span>) <span class="sc">+</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">facet_wrap</span>(<span class="sc">~</span><span class="fu">factor</span>(range_id)) <span class="sc">+</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Standard-Sequential Difference </span><span class="sc">\n</span><span class="st"> by Kolm-Pollak Threshold, by Kolm-Pollak Range"</span>,</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Kolm-Pollak Threshold"</span>,</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Relative Frequency (by Kolm-Pollak threshold)"</span>,</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">fill =</span> <span class="st">"Difference </span><span class="sc">\n</span><span class="st"> (# of stores)"</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span> </span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">coord_flip</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>For our largest categories (1200 to 800, by far, and 1200 to 1200) we see similar distributions of absolute differences at each of the available thresholds as before (about 65-75% zeros, most of the rest ones, very few twos, and one three in each category). The 800 to 800 and 800 to 400 range categories behave similarly, but have no differences higher than one, and arguably in the 800 to 400 range the proportion of zeros is over-epresented relative to the larger categories.</p>
+<p>The 400 to 400 category, meanwhile, which contains only 22 cities, has any almost equal proportion of differences of one to differences of zero. The 1200 to 400 range, containing just 7 cities, shows complete agreement of solution pairs at the 400-meter level, an almost even split between zeros and ones at the 800-meter level, and almost twice as much ones (and half as many twos) and ones at the 1200-meter level.</p>
+<p>Essentially, in the larger-count categories, we see broad agreement with the Kolm-Pollak threshold-divided proportions and the overall proportions we saw earlier, but in the smaller-count categories we see very disparate results when compared to the same. Further analysis of the smaller-count categories will be required to provide an explanation for the results we see here, but the analysis of the larger-count categories certainly supports what we have seen previously for fixed-stores cities.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>range_df <span class="sc">|&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(rel_diff <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">&amp;</span> rel_diff <span class="sc">!=</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(kp_bound), <span class="at">y =</span> rel_diff, <span class="at">fill =</span> <span class="fu">factor</span>(kp_bound))) <span class="sc">+</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">facet_wrap</span>(<span class="sc">~</span><span class="fu">factor</span>(range_id)) <span class="sc">+</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Nonzero Relative Standard-Sequential Difference </span><span class="sc">\n</span><span class="st"> by Kolm-Pollak Threshold, by Kolm-Pollak Range"</span>,</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>        <span class="at">subtitle =</span> <span class="st">"For Clarity, Excluding Relative Differences of One"</span>,</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Kolm-Pollak Threshold"</span>,</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Relative Difference (% increase in number of stores from std. to seq.)"</span>,</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">fill =</span> <span class="st">"Kolm-Pollak </span><span class="sc">\n</span><span class="st"> Threshold"</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">coord_flip</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-15-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Despite the disparities in absolute difference, we see across all categories covering multiple Kolm-Pollak thresholds the same relationships between thresholds that we saw when breaking up the data only by threshold (1200 generally higher than 800, and 800 generally higher than 400). This supports, perhaps, the idea that increasing number of stores over the different categories is more important for the relationship between relative differences than the characteristics of any individual solution, but it is still interesting that we see this so uniformly and distinctly.</p>
+<p>Also curious is that, comparing the largest two groups (1200 to 800 and 1200 to 1200), the 1200 to 1200 distribution for the 1200 threshold has generally much lower differences than the same distribution for the 1200 to 800. We do not really seem a similar disparity when looking at the 800 to 800 and 800 to 400 ranges, and there is no clear explanation in how the data was computed for this phenomenon.</p>
+<p>The 1200 to 400 range relative differences are, typically, much higher than in any of the other ranges across all thresholds (and the relative differences of 1 are contained in this category).</p>
+<p>Overall, across the fixed-store objective data and the various subdivisions of the data we have analyzed, we see a couple of consistent patterns: most solution pairs have an absolute difference of 0, and among solution pairs with any difference, the relative difference is generally less than 10% and most likely about half of that. The relative differences between sequential and standard methods become less pronounced at lower Kolm-Pollak thresholds, while the proportion of absolute differences is more consistent between thresholds. All of this is mirrored by each of the range categories containing the vast majority of the cities.</p>
+</section>
+</section>
+<section id="comparison-to-empty-store-objective-data" class="level2">
+<h2 class="anchored" data-anchor-id="comparison-to-empty-store-objective-data">Comparison to Empty-Store Objective Data</h2>
+<p>We now turn to our data from computational experiments where pre-existing stores in cities were entirely disregarded, and the solutions were instead computed as if building the grocery store infrastructure from scratche in that city (with the rest of the city characteristics, like roads and population distribution, left unchanged). The standard solutions of this form give the ideal for how grocery stores would have been build according to our accessibility model (though of course, since we are not accounting for population changes over time, this is only the “perfect” plan for a snapshot in time).</p>
+<p>We obtain the data for empty-store solutions similarly to fixed-store solutions, except that we use <code>01</code> for our standard solutions and <code>03</code> for our sequential solutions, and since we do not have any preexisting stores in any city, we are not concerned with adjusting store counts or appending the number of fixed stores.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>empty_df <span class="ot">&lt;-</span> <span class="fu">inner_join</span>(</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(<span class="fu">filter</span>(raw_df, solution_id <span class="sc">==</span> <span class="st">"01"</span>), <span class="sc">!</span>solution_id),</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(<span class="fu">filter</span>(raw_df, solution_id <span class="sc">==</span> <span class="st">"03"</span>), <span class="sc">!</span>solution_id),</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"city_id"</span>, <span class="st">"kp_bound"</span>),</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">suffix =</span> <span class="fu">c</span>(<span class="st">"_base"</span>, <span class="st">"_seq"</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">abs_diff =</span> k_seq <span class="sc">-</span> k_base,</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">rel_diff =</span> abs_diff<span class="sc">/</span>k_base</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>For the same reasons as those elaborated on above in the fixed-store section, we can repeat the same analysis on empty-store solutions. We are primarily interested here in how the results for empty-store solutions compare to fixed-store results, so we will mostly compare these observations with the previous section.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">"Number of observations in DataFrame:"</span>, <span class="fu">nrow</span>(empty_df)))</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">paste</span>(<span class="st">"Any NA values in DataFrame?"</span>, <span class="fu">nrow</span>(empty_df) <span class="sc">!=</span> <span class="fu">nrow</span>(<span class="fu">drop_na</span>(empty_df)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Number of observations in DataFrame: 658"
+[1] "Any NA values in DataFrame? FALSE"</code></pre>
+</div>
+</div>
+<p>There are only 658 observations for empty-stores cities, instead of 701, but we still have no <code>NA</code> values, as anticipated.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>empty_df <span class="sc">|&gt;</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(k_base, k_seq, abs_diff, rel_diff) <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Standard Stores Placed"</span><span class="ot">=</span>k_base,</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Sequential Stores Placed"</span><span class="ot">=</span>k_seq,</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Absolute Difference"</span><span class="ot">=</span>abs_diff,</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Relative Difference"</span><span class="ot">=</span>rel_diff</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">describe</span>(<span class="at">skew=</span><span class="cn">FALSE</span>, <span class="at">fast=</span><span class="cn">TRUE</span>, <span class="at">quant=</span><span class="fu">c</span>(<span class="fl">0.25</span>,<span class="fl">0.75</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(min, Q0<span class="fl">.25</span>, median, Q0<span class="fl">.75</span>, max, mean, sd) <span class="sc">|&gt;</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"lower"</span><span class="ot">=</span><span class="st">"Q0.25"</span>, <span class="st">"upper"</span><span class="ot">=</span><span class="st">"Q0.75"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">caption=</span><span class="st">"Summary of Empty-Store Results"</span>, <span class="at">digits=</span><span class="dv">3</span>,)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Summary of Empty-Store Results</caption>
+<colgroup>
+<col style="width: 35%">
+<col style="width: 5%">
+<col style="width: 8%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 11%">
+<col style="width: 9%">
+<col style="width: 9%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">min</th>
+<th style="text-align: right;">lower</th>
+<th style="text-align: right;">median</th>
+<th style="text-align: right;">upper</th>
+<th style="text-align: right;">max</th>
+<th style="text-align: right;">mean</th>
+<th style="text-align: right;">sd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Standard Stores Placed</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">37.000</td>
+<td style="text-align: right;">64.000</td>
+<td style="text-align: right;">754.000</td>
+<td style="text-align: right;">60.714</td>
+<td style="text-align: right;">77.627</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sequential Stores Placed</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">38.000</td>
+<td style="text-align: right;">65.000</td>
+<td style="text-align: right;">757.000</td>
+<td style="text-align: right;">61.492</td>
+<td style="text-align: right;">78.290</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Absolute Difference</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">9.000</td>
+<td style="text-align: right;">0.778</td>
+<td style="text-align: right;">1.064</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Relative Difference</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.025</td>
+<td style="text-align: right;">0.118</td>
+<td style="text-align: right;">0.015</td>
+<td style="text-align: right;">0.021</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Because there are no preexisting stores, the number of stores placed in both the sequential and standard methods are, across all statistical categories, including the standard deviations, much higher than their counterparts in the fixed-stores analysis, though this is as expected.</p>
+<p>What is especially interesting about our preliminary data is that, unlike for fixed-stores data, we see a median absolute difference of 1 (not 0) and a median relative difference of 0.005 (not 0), and we see relatively high means for both categories compared to the fixed-stores data.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>abstable <span class="ot">&lt;-</span> empty_df <span class="sc">|&gt;</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(abs_diff) <span class="sc">|&gt;</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">Difference =</span> abs_diff, <span class="at">Count =</span> n)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>empty_df <span class="sc">|&gt;</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> abs_diff, <span class="at">fill =</span> <span class="fu">factor</span>(abs_diff))) <span class="sc">+</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_bar</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">title =</span> <span class="st">"Difference Between Sequential and Standard Solutions"</span>,</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">x =</span> <span class="st">"Difference (# of stores)"</span>,</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>      <span class="at">y =</span> <span class="st">"Count"</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="at">geom =</span> <span class="st">"table"</span>, <span class="at">x =</span> <span class="fl">9.4</span>, <span class="at">y =</span> <span class="dv">300</span>, <span class="at">label =</span> <span class="fu">list</span>(abstable))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>We see that, while there are still more differences of zero than other value, the number of differences of one are almost as numerous, which is not what we saw for fixed-store data. While the rest of the types of differences are relatively infrequent, we do note that the possible differences go as high as 9 stores, whereas in the fixed-store data there was no difference higher than 3.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>reltable <span class="ot">&lt;-</span> empty_df <span class="sc">|&gt;</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Mean (all data)"</span> <span class="ot">=</span> <span class="fu">format</span>(</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>        <span class="fu">mean</span>(rel_diff), <span class="at">scientific =</span> <span class="cn">TRUE</span>, <span class="at">digits =</span> <span class="dv">3</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Median (all data)"</span> <span class="ot">=</span> <span class="fu">median</span>(rel_diff)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>empty_df <span class="sc">|&gt;</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(rel_diff <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">&amp;</span> rel_diff <span class="sc">!=</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> rel_diff)) <span class="sc">+</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_density</span>() <span class="sc">+</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Nonzero Relative Difference Between Sequential and Standard Solutions"</span>,</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">subtitle =</span> <span class="st">"For Clarity, Excluding Relative Differences of One"</span>,</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Relative Difference (% increase in number of stores from std. to seq.)"</span>,</span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Density"</span></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">annotate</span>(<span class="at">geom =</span> <span class="st">"table"</span>, <span class="at">x =</span> <span class="fl">0.35</span>, <span class="at">y =</span> <span class="dv">27</span>, <span class="at">label =</span> <span class="fu">list</span>(reltable))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-20-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The density of relative differences (for nonzero absolute differences) has a roughly similar distribution to the fixed-store plot, but contains almost no solutions with a relative difference greater than 10%, whereas in the fixed-store data, we say some solutions in this category. This, however, is likely explainable by the fact that the empty-store solutions universally must place more stores than the fixed-store solutions to obtain the same Kolm-Pollak threshold.</p>
+<p>Note also that, due to the higher prevalence of nonzero differences, the median relative differenc across all the empty store data is not zero, unlike for fixed-store data.</p>
+<p>Most of the relationships we observed in the fixed-store data when breaking up the data into subdivisions are the same in the empty-store data, so have been omitted, but we will show the relative frequencies of each difference by Kolm-Pollak threshold.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># </span><span class="al">NOTE</span><span class="co"> REMOVING REL_DIFF = 1 OUTLIER FOR CLARITY</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>empty_df <span class="sc">|&gt;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(kp_bound), <span class="at">fill =</span> <span class="fu">factor</span>(abs_diff, <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">9</span>, <span class="dv">6</span>, <span class="dv">5</span>,<span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">0</span>)))) <span class="sc">+</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"fill"</span>) <span class="sc">+</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_fill_hue</span>(<span class="at">direction =</span> <span class="sc">-</span><span class="dv">1</span>, <span class="at">h.start =</span> <span class="dv">360</span>) <span class="sc">+</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="st">"Standard-Sequential Difference by Kolm-Pollak Threshold"</span>,</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>        <span class="at">x =</span> <span class="st">"Kolm-Pollak Threshold"</span>,</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">y =</span> <span class="st">"Relative Frequency (by Kolm-Pollak threshold)"</span>,</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">fill =</span> <span class="st">"Difference </span><span class="sc">\n</span><span class="st"> (# of stores)"</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">coord_flip</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-21-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Note that unlike in the fixed-store data, where the proportion of each difference was almost constant across each threshold level, for the empty-store data we see a non-negligible reduction in the proportion of zero-differences moving from the 1200 to 400 threshold, and we see a related increase in the number of one-differences. Also, instead of the most extreme differences being present at the 1200-meter level, here the 800-meter level contains the largest differences. The the 400-meter level has the total proportion of nonzero differences than the 800-meter level, even if those differences are, on balance, less extreme than those exhibited at the 800-meter level</p>
+<p>In general, the empty-store differences are much more variable than fixed-store differences, though the relative differences are actually less variable for empty-store solutions than fixed-store solutions. Both the empty-store and fixed-store relative difference density distributions for nonzero differences have similar characteristics, it is just that the empty-store distribution is more tightly constrained about the center of the distribution, which is roughly the same for both empty stores and fixed-stores. There are not only more possible absolute differences for the empty-store data, there is also a much higher proportion of nonzero differences, and at the threshold level, this proportion gets noticeably higher at lower thresholds, surpassing the proportion of zero differences.</p>
+</section>
+<section id="investigation-of-anomalous-city-solutions" class="level2">
+<h2 class="anchored" data-anchor-id="investigation-of-anomalous-city-solutions">Investigation of Anomalous City Solutions</h2>
+<p>We know that the fixed-store cities with absolute differences of 3 are city 30 (Jacksonville, Florida) and city 190 (Indianapolis, Indiana), both at the 1200-meter level. We also know that the fixed-store cities with relative differences of 1 are city 81 (New Bedford, Massachussets) and city 399 (Compton, California), also at the 1200-meter level. We would like to plot the solutions leading to these values on the cities.</p>
+<p>The mapping process is very complicated (it involves multiple shapefiles that are zipped for compression purposes), so we begin by defining a function that we can call for all our cities to map them at the appropriate Kolm-Pollak Threshold.</p>
+<p>Note that the specific shapefiles used in our maps come frome (Logan et al., 2025), but the shapefile data is originally from the 2020 U.S. census.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># std_only are the stores only in the standard solution</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="co"># seq_only are the stores only in the sequential solution</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>map.city <span class="ot">&lt;-</span> <span class="cf">function</span>(id_city, kp, std_only, seq_only){</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="co"># This code finds where the city shapefile is stored</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="co"># It also finds the actual name of the city, instead of just the id.</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>  city <span class="ot">&lt;-</span> <span class="fu">as.character</span>(<span class="fu">as.integer</span>(id_city))</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>  files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(sf_dir)</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>  id_file <span class="ot">&lt;-</span> <span class="fu">grep</span>(glue<span class="sc">::</span><span class="fu">glue</span>(<span class="st">"(</span><span class="sc">\\</span><span class="st">s|^){city}_+."</span>), files)</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>  file <span class="ot">&lt;-</span> files[id_file]</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>  filepath <span class="ot">&lt;-</span> <span class="fu">paste0</span>(sf_dir, file)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>  exfilepath <span class="ot">&lt;-</span> <span class="fu">paste0</span>(ex_dir, file)</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>  exfilepath <span class="ot">&lt;-</span> <span class="fu">substr</span>(exfilepath, <span class="dv">1</span>, <span class="fu">nchar</span>(exfilepath)<span class="sc">-</span><span class="dv">4</span>)</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>  cityname <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">d+_([A-Za-z_]+)</span><span class="sc">\\</span><span class="st">.zip"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">1"</span>, <span class="fu">c</span>(file))</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>  <span class="co"># This code extracts and reads the shapefiles needed to map the city</span></span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>  <span class="co"># from the zipped city file, then removes the unzipped file</span></span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unzip</span>(filepath,</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>        <span class="at">files=</span><span class="fu">c</span>(</span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>            <span class="st">"blocks.shx"</span>,</span>
+<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a>            <span class="st">"blocks.cpg"</span>,</span>
+<span id="cb24-20"><a href="#cb24-20" aria-hidden="true" tabindex="-1"></a>            <span class="st">"blocks.shp"</span>,</span>
+<span id="cb24-21"><a href="#cb24-21" aria-hidden="true" tabindex="-1"></a>            <span class="st">"blocks.prj"</span>,</span>
+<span id="cb24-22"><a href="#cb24-22" aria-hidden="true" tabindex="-1"></a>            <span class="st">"blocks.dbf"</span>,</span>
+<span id="cb24-23"><a href="#cb24-23" aria-hidden="true" tabindex="-1"></a>            <span class="st">"destinations.cpg"</span>,</span>
+<span id="cb24-24"><a href="#cb24-24" aria-hidden="true" tabindex="-1"></a>            <span class="st">"destinations.dbf"</span>,</span>
+<span id="cb24-25"><a href="#cb24-25" aria-hidden="true" tabindex="-1"></a>            <span class="st">"destinations.prj"</span>,</span>
+<span id="cb24-26"><a href="#cb24-26" aria-hidden="true" tabindex="-1"></a>            <span class="st">"destinations.shp"</span>,</span>
+<span id="cb24-27"><a href="#cb24-27" aria-hidden="true" tabindex="-1"></a>            <span class="st">"destinations.shx"</span></span>
+<span id="cb24-28"><a href="#cb24-28" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="cb24-29"><a href="#cb24-29" aria-hidden="true" tabindex="-1"></a>        <span class="at">exdir=</span>exfilepath)</span>
+<span id="cb24-30"><a href="#cb24-30" aria-hidden="true" tabindex="-1"></a>  blocks_sf <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="fu">paste0</span>(exfilepath, <span class="st">"/blocks.shp"</span>))</span>
+<span id="cb24-31"><a href="#cb24-31" aria-hidden="true" tabindex="-1"></a>  destinations_sf <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="fu">paste0</span>(exfilepath, <span class="st">"/destinations.shp"</span>))</span>
+<span id="cb24-32"><a href="#cb24-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unlink</span>(exfilepath, <span class="at">recursive=</span><span class="cn">TRUE</span>)</span>
+<span id="cb24-33"><a href="#cb24-33" aria-hidden="true" tabindex="-1"></a>  <span class="co"># This code alters the stores shape file so that the appropriate stores are </span></span>
+<span id="cb24-34"><a href="#cb24-34" aria-hidden="true" tabindex="-1"></a>  <span class="co"># identified as such and the rest are listed as neither and removed</span></span>
+<span id="cb24-35"><a href="#cb24-35" aria-hidden="true" tabindex="-1"></a>  map_dest_sf <span class="ot">&lt;-</span> destinations_sf <span class="sc">|&gt;</span></span>
+<span id="cb24-36"><a href="#cb24-36" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">placed =</span> <span class="st">"Neither"</span>)</span>
+<span id="cb24-37"><a href="#cb24-37" aria-hidden="true" tabindex="-1"></a>  map_dest_sf[std_only, <span class="dv">5</span>] <span class="ot">&lt;-</span> <span class="st">"Standard Only"</span></span>
+<span id="cb24-38"><a href="#cb24-38" aria-hidden="true" tabindex="-1"></a>  map_dest_sf[seq_only, <span class="dv">5</span>] <span class="ot">&lt;-</span> <span class="st">"Sequential Only"</span></span>
+<span id="cb24-39"><a href="#cb24-39" aria-hidden="true" tabindex="-1"></a>  map_dest_sf <span class="ot">&lt;-</span> map_dest_sf <span class="sc">|&gt;</span></span>
+<span id="cb24-40"><a href="#cb24-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(placed <span class="sc">!=</span> <span class="st">"Neither"</span>)</span>
+<span id="cb24-41"><a href="#cb24-41" aria-hidden="true" tabindex="-1"></a>  <span class="co"># This code uses ggplot to plot the shapefile</span></span>
+<span id="cb24-42"><a href="#cb24-42" aria-hidden="true" tabindex="-1"></a>  map <span class="ot">&lt;-</span> <span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb24-43"><a href="#cb24-43" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_sf</span>(<span class="at">data=</span>blocks_sf, <span class="fu">aes</span>(<span class="at">fill=</span>U7B001)) <span class="sc">+</span></span>
+<span id="cb24-44"><a href="#cb24-44" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_sf</span>(<span class="at">data=</span>map_dest_sf, <span class="fu">aes</span>(<span class="at">color=</span>placed)) <span class="sc">+</span></span>
+<span id="cb24-45"><a href="#cb24-45" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_fill_viridis_c</span>(<span class="at">option =</span> <span class="st">"viridis"</span>) <span class="sc">+</span></span>
+<span id="cb24-46"><a href="#cb24-46" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(</span>
+<span id="cb24-47"><a href="#cb24-47" aria-hidden="true" tabindex="-1"></a>        <span class="at">title =</span> <span class="fu">paste0</span>(<span class="st">"City "</span>, city, <span class="st">": "</span>, cityname),</span>
+<span id="cb24-48"><a href="#cb24-48" aria-hidden="true" tabindex="-1"></a>        <span class="at">subtitle =</span> <span class="fu">paste0</span>(<span class="st">"Solutions for Kolm-Pollak Score = "</span> , kp, <span class="st">" Meters"</span>),</span>
+<span id="cb24-49"><a href="#cb24-49" aria-hidden="true" tabindex="-1"></a>        <span class="at">color =</span> <span class="st">"Store Type"</span>,</span>
+<span id="cb24-50"><a href="#cb24-50" aria-hidden="true" tabindex="-1"></a>        <span class="at">fill =</span> <span class="st">"Population"</span>,</span>
+<span id="cb24-51"><a href="#cb24-51" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb24-52"><a href="#cb24-52" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(map)</span>
+<span id="cb24-53"><a href="#cb24-53" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Note that the vectors of stores have to be obtained from the HDF5 files with Julia as the objective data initially was, since it is very inefficient to store these lists (which are much longer than those shown here when they contain all the placed stores) in a CSV format. This step is not shown here.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>id_city <span class="ot">&lt;-</span> <span class="st">"030"</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>kp <span class="ot">&lt;-</span> <span class="st">"1200"</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>std_only <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">68</span>, <span class="dv">100</span>, <span class="dv">112</span>, <span class="dv">115</span>, <span class="dv">119</span>, <span class="dv">125</span>, <span class="dv">174</span>, <span class="dv">243</span>, <span class="dv">268</span>, <span class="dv">271</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>seq_only <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">70</span>, <span class="dv">99</span>, <span class="dv">105</span>, <span class="dv">114</span>, <span class="dv">116</span>, <span class="dv">118</span>, <span class="dv">176</span>, <span class="dv">177</span>, <span class="dv">241</span>, <span class="dv">270</span>, <span class="dv">286</span>, <span class="dv">423</span>, <span class="dv">494</span>, <span class="dv">621</span>)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="fu">map.city</span>(id_city, kp, std_only, seq_only)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-23-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>id_city <span class="ot">&lt;-</span> <span class="st">"190"</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>std_only <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">163</span>, <span class="dv">216</span>, <span class="dv">262</span>, <span class="dv">318</span>, <span class="dv">358</span>, <span class="dv">363</span>, <span class="dv">387</span>, <span class="dv">388</span>, <span class="dv">414</span>, <span class="dv">418</span>, <span class="dv">457</span>, <span class="dv">482</span>, <span class="dv">492</span>, <span class="dv">659</span>, <span class="dv">663</span>, <span class="dv">702</span>, <span class="dv">729</span>, <span class="dv">732</span>, <span class="dv">826</span>, <span class="dv">829</span>, <span class="dv">836</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>seq_only<span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">160</span>, <span class="dv">161</span>, <span class="dv">171</span>, <span class="dv">244</span>, <span class="dv">271</span>, <span class="dv">322</span>, <span class="dv">361</span>, <span class="dv">365</span>, <span class="dv">383</span>, <span class="dv">386</span>, <span class="dv">415</span>, <span class="dv">458</span>, <span class="dv">485</span>, <span class="dv">489</span>, <span class="dv">653</span>, <span class="dv">703</span>, <span class="dv">722</span>, <span class="dv">726</span>, <span class="dv">727</span>, <span class="dv">731</span>, <span class="dv">828</span>, <span class="dv">834</span>, <span class="dv">835</span>, <span class="dv">857</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="fu">map.city</span>(id_city, kp, std_only, seq_only)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-23-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Reading layer `blocks' from data source 
+  `/Users/johnpflugh/Fall_26/Data Wrangling/FinalProject/data/temp/blocks_sf/30_Jacksonville/blocks.shp' 
+  using driver `ESRI Shapefile'
+Simple feature collection with 11984 features and 11 fields
+Geometry type: MULTIPOLYGON
+Dimension:     XY
+Bounding box:  xmin: -82.0495 ymin: 30.10375 xmax: -81.39339 ymax: 30.59412
+Geodetic CRS:  WGS 84
+Reading layer `destinations' from data source 
+  `/Users/johnpflugh/Fall_26/Data Wrangling/FinalProject/data/temp/blocks_sf/30_Jacksonville/destinations.shp' 
+  using driver `ESRI Shapefile'
+Simple feature collection with 797 features and 3 fields
+Geometry type: POINT
+Dimension:     XY
+Bounding box:  xmin: -82.0916 ymin: 30.08262 xmax: -81.38428 ymax: 30.61695
+Geodetic CRS:  WGS 84
+Reading layer `blocks' from data source 
+  `/Users/johnpflugh/Fall_26/Data Wrangling/FinalProject/data/temp/blocks_sf/190_Indianapolis/blocks.shp' 
+  using driver `ESRI Shapefile'
+Simple feature collection with 12556 features and 11 fields
+Geometry type: POLYGON
+Dimension:     XY
+Bounding box:  xmin: -86.32812 ymin: 39.63218 xmax: -85.93738 ymax: 39.92739
+Geodetic CRS:  WGS 84
+Reading layer `destinations' from data source 
+  `/Users/johnpflugh/Fall_26/Data Wrangling/FinalProject/data/temp/blocks_sf/190_Indianapolis/destinations.shp' 
+  using driver `ESRI Shapefile'
+Simple feature collection with 1004 features and 3 fields
+Geometry type: POINT
+Dimension:     XY
+Bounding box:  xmin: -86.37171 ymin: 39.60055 xmax: -85.89595 ymax: 39.96083
+Geodetic CRS:  WGS 84</code></pre>
+</div>
+</div>
+<p>Note that in both cities and both solutions, almost all “sequential-only” stores are situated very closely to a “standard-only” closely. This suggests that the sequential method, with the exception of the three excessive stores in each city (either located far away from any “standard-only” store, or close only to a “sequential-only”-“standard-only” pair of stores) provides not only a very close numerical approximation to the standard method, but also a close geographic approximation.</p>
+<p>Now, we consider two of the cities with very high relative difference solutions.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>id_city <span class="ot">&lt;-</span> <span class="st">"081"</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>kp <span class="ot">&lt;-</span> <span class="st">"1200"</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>std_only <span class="ot">&lt;-</span> <span class="fu">c</span>()</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>seq_only <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">85</span>)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="fu">map.city</span>(id_city, kp, std_only, seq_only)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-24-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>id_city <span class="ot">&lt;-</span> <span class="st">"399"</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>std_only <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">269</span>)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>seq_only <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">255</span>, <span class="dv">275</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="fu">map.city</span>(id_city, kp, std_only, seq_only)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="FinalProject_files/figure-html/unnamed-chunk-24-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Reading layer `blocks' from data source 
+  `/Users/johnpflugh/Fall_26/Data Wrangling/FinalProject/data/temp/blocks_sf/81_New_Bedford/blocks.shp' 
+  using driver `ESRI Shapefile'
+Simple feature collection with 1621 features and 11 fields
+Geometry type: POLYGON
+Dimension:     XY
+Bounding box:  xmin: -70.97751 ymin: 41.59129 xmax: -70.89942 ymax: 41.74467
+Geodetic CRS:  WGS 84
+Reading layer `destinations' from data source 
+  `/Users/johnpflugh/Fall_26/Data Wrangling/FinalProject/data/temp/blocks_sf/81_New_Bedford/destinations.shp' 
+  using driver `ESRI Shapefile'
+Simple feature collection with 139 features and 3 fields
+Geometry type: POINT
+Dimension:     XY
+Bounding box:  xmin: -71.00669 ymin: 41.58756 xmax: -70.86536 ymax: 41.76776
+Geodetic CRS:  WGS 84
+Reading layer `blocks' from data source 
+  `/Users/johnpflugh/Fall_26/Data Wrangling/FinalProject/data/temp/blocks_sf/399_Compton/blocks.shp' 
+  using driver `ESRI Shapefile'
+Simple feature collection with 950 features and 11 fields
+Geometry type: POLYGON
+Dimension:     XY
+Bounding box:  xmin: -118.2632 ymin: 33.86303 xmax: -118.1799 ymax: 33.92313
+Geodetic CRS:  WGS 84
+Reading layer `destinations' from data source 
+  `/Users/johnpflugh/Fall_26/Data Wrangling/FinalProject/data/temp/blocks_sf/399_Compton/destinations.shp' 
+  using driver `ESRI Shapefile'
+Simple feature collection with 511 features and 3 fields
+Geometry type: POINT
+Dimension:     XY
+Bounding box:  xmin: -118.308 ymin: 33.82743 xmax: -118.1369 ymax: 33.95918
+Geodetic CRS:  WGS 84</code></pre>
+</div>
+</div>
+<p>See that in both cities, one of the sequential only stores is placed very “poorly” compared to the population difference. This helps us determine that the high relative difference is not necessarily a product of the characteristics of the city – instead, we can say fairly confidently (though more verification is required) that what has happened is the first standard/sequential solution (which are necessarily identical, for a Kolm-Pollak threshold of 1600 meters) did not need to place a store very well (population distribution-wise) to meet the threshold, and in fact could have placed a store to reach the 1200-meter Kolm-Pollak threshold, but was not required to. So, when we solved the 1200-meter Kolm-Pollak threshold, the standard solution was able to improve without changing the number of placed stores, while the sequential solution was locked into placing one store that was not sufficient to reach a 1200-meter Kolm-Pollak threshold, and so had to place another store.</p>
+<p>So, the high relative differences are due to an “issue” with the sequential method, but it is a different kind of issue and should likely be discussed separately of the normal efficiency of the method compared to the standard method.</p>
+</section>
+</section>
+<section id="summary" class="level1">
+<h1>Summary</h1>
+<p>We sought to investigate how well our sequential method for planning grocery store locations in large U.S. cities approximated our standard method that, under the Kolm-Pollak model, provides the ‘true-optimal’ grocery store placement on our data.</p>
+<p>We first found sequential and standard solutions on cities with pre-existing stores, as well as cities with their pre-existing stores removed (empty-store cities). We compared these solutions mainly through two mediums: the absolute difference between solution pairs (the sequential method being always at least as bad as standard method) and this same difference relative to the total number of stores that had to be placed in the standard method (not including pre-existing stores). We compared these values across the whole fixed-store data, by Kolm-Pollak threshold, and by more sophisticated groups reflecting what solutions existed for each city, and we also compared these results to the empty store data.</p>
+<p>For fixed-store cities in our sample, we know that, across all solutions, the proportion of absolute differences between the number of stores placed by sequential and standard methods that are zero is a little more than two-thirds of all differences, with differences of one occupying most of the remainder. For fixed-store cities, interestingly, these proportions remains fairly constant across all Kolm-Pollak thresholds (with some slight variation, naturally). These proportions are also true of the four largest threshold-ranges (by number of cities) across all possible thresholds for those groups, though for the two smallest threshold-ranges we observe significant deviance. However, it is difficult to make meaningful statistical conclusions about such groups.</p>
+<p>The most extreme absolute values in the fixed-store cities occur at two of our largest cities – Jacksonville and Indianapolis – and it seems likely that the size of the absolute difference for these solutions compared to other cities is just a consequence of how many stores are being placed in these solutions. Interestingly, however, maps of these solution show that though the sequential method does not place all stores in exactly the same place as the standard method, for all except the stores accounting for the absolute difference of 3, there is close geographic agreement between the sequential and standard method.</p>
+<p>The empty-store cities diverge greatly from the fixed-store cities in terms of absolute difference, with a much lower proportion of zero differences, which goes down by threshold (the lowest thresholds have the highest proportion of nonzero differences).</p>
+<p>The distributions of nonzero relative differences for fixed-store cities can be roughly ordered by Kolm-Pollak threshold, with the highest thresholds having, on average, the largest relative differences, but it is entirely possible that this is explained completely by the larger number of stores placed to reach lower thresholds. This relationship is mirrored in all the threshold-ranges that span multiple thresholds, regardless of the proportions of absolute differences. Overall, the nonzero relative differences of fixed-store solutions are centered around about 3%, with most by far less than 10%, and the empty-store cities have a similar distribution, but one that is even more strongly focused on the lower relative values.</p>
+<p>The highest relative differences we see “naturally” are about 35%, and while we do have two 100% relative difference solutions, we believe that this is due to a different sort of issue with the sequential methodology than purely efficiency. This does tell us that for all cities, the sequential method can provide a good solution relatively, but since the absolute differences for fixed stores are so restricted (between 0 and 3) and since building even one additional grocery store more than necessary would be a burden in so many cities in our data set, for practical applications the distribution of absolute differences is more interesting.</p>
+<p>One of the major limits of our current analysis of fixed stores is that we have to break up cities into threshold-ranges, which are not easy to work with, and that many of these ranges have so few cities and exhibit such distinct behavior from the data set overall and the ranges with more cities. It is difficult to know if this is a consequence of the actual ranges, or just statistical anomalies present because there are so few cities. Nor is the threshold-range system actually a requirement of any individual cities; it is a construction necessary because we only used so many possible store locations in the initial run of the problem to limit problem size. So, to improve the generality of our analysis, and simplify it significantly, we would like to rerun the problem with sufficiently many possible stores that the only threshold-ranges required are for the few cities that begin with better than 1600-meter walkability. Work on this is ongoing.</p>
+<p>Ultimately, our analysis supports the feasibility of using the sequential method in place of the standard method in situations where one, or maybe two additional grocery stores will not make much of a difference to the practicality of implementation. This could easily happen in particularly large cities (where the relative impact is lower because more stores in total have to be built), or when iteration of walkability targets will occur over a very long time, and it is more important to have a good solution immediately than the best possible solution in the very distant future. The standard method should still be preferenced especially in cities on the smaller end of our sample where even one store makes a large difference, especially because for many of these the standard method is very accessible computationally. In these cases, planners can evaluate what order to built the optimal stores to meet intermediate targets as fast as possible, and it is less likely that splitting up the optimal solution in this way will lead to it taking very long to meet these targets.</p>
+<section id="credits" class="level3">
+<h3 class="anchored" data-anchor-id="credits">Credits</h3>
+<p>Logan, Skipper, Speakman, and Horton (2025). <em>Data for “Hundreds of grocery outlets needed across the United States to achieve walkable cities”</em> (Version v2025) [Data set]. Zenodo. <a href="https://zenodo.org/records/15261330">https://zenodo.org/records/15261330</a></p>
+<p>This work used the computing resources at the Center for Computational Mathematics, University of Colorado Denver, including the Alderaan cluster, supported by the National Science Foundation award OAC-2019089.</p>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
